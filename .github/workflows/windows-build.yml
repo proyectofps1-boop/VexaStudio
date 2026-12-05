@@ -91,17 +91,15 @@ jobs:
         run: |
           $executable = (Resolve-Path "bin/VexaStudio.windows.opt.tools.64.exe").Path
           $project = (Resolve-Path "tests/vexastudio").Path
-          $importDirectory = Join-Path $project ".import"
           $stdout = Join-Path $env:RUNNER_TEMP "vexastudio-import.stdout.log"
           $stderr = Join-Path $env:RUNNER_TEMP "vexastudio-import.stderr.log"
+          $resultFile = Join-Path $project "blender_import_result.txt"
+          Remove-Item -LiteralPath $resultFile -ErrorAction SilentlyContinue
           $process = Start-Process -FilePath $executable -ArgumentList @("--editor", "--path", $project) -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
           try {
-            $deadline = (Get-Date).AddMinutes(5)
-            $importedScene = $null
-            $importMetadata = Join-Path $project "blender_cube.glb.import"
+            $deadline = (Get-Date).AddMinutes(3)
             while ((Get-Date) -lt $deadline) {
-              $importedScene = Get-ChildItem -LiteralPath $importDirectory -Filter "blender_cube.glb-*.scn" -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
-              if ($null -ne $importedScene -and (Test-Path -LiteralPath $importMetadata -PathType Leaf)) {
+              if (Test-Path -LiteralPath $resultFile -PathType Leaf) {
                 break
               }
               if ($process.HasExited) {
@@ -109,12 +107,22 @@ jobs:
               }
               Start-Sleep -Seconds 2
             }
-            if ($null -eq $importedScene -or -not (Test-Path -LiteralPath $importMetadata -PathType Leaf)) {
+            if (-not (Test-Path -LiteralPath $resultFile -PathType Leaf)) {
               if (Test-Path -LiteralPath $stdout) { Get-Content -LiteralPath $stdout }
               if (Test-Path -LiteralPath $stderr) { Get-Content -LiteralPath $stderr }
-              throw "VexaStudio did not import the Blender 3.0 GLB within five minutes"
+              throw "VexaStudio did not report the Blender 3.0 GLB import result within three minutes"
             }
-            Write-Output "Imported Blender scene: $($importedScene.FullName)"
+            $result = (Get-Content -LiteralPath $resultFile -Raw).Trim()
+            Write-Output $result
+            if ($result -ne "VEXASTUDIO_GLTF_IMPORT_OK") {
+              throw "VexaStudio failed to load the Blender 3.0 GLB: $result"
+            }
+            if (-not $process.HasExited) {
+              $process.WaitForExit(30000) | Out-Null
+            }
+            if (-not $process.HasExited -or $process.ExitCode -ne 0) {
+              throw "VexaStudio import smoke test did not exit successfully"
+            }
           } finally {
             if (-not $process.HasExited) {
               Stop-Process -Id $process.Id -Force

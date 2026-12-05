@@ -4,5 +4,8 @@ config_version=3
 [application]
 config/name="VexaStudio Native Tools Smoke Test"
 
+[editor_plugins]
+enabled=["res://addons/vexastudio_import_smoke/plugin.cfg"]
+
 [rendering]
 quality/driver/driver_name="GLES2"
