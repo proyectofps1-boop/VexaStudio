@@ -235,6 +235,6 @@ jobs:
           retention-days: 14
 
       - name: Preserve smoke-test failure status
-        if: steps.blender-import.outcome == 'failure' -or steps.native-smoke.outcome == 'failure'
+        if: steps.blender-import.outcome == 'failure' || steps.native-smoke.outcome == 'failure'
         shell: pwsh
         run: throw "A Blender import or VexaStudio tools test failed; package artifacts are available for the other checks."
