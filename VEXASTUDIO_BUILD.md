@@ -13,7 +13,9 @@ Windows x64 con MSVC y publica el ejecutable como artefacto de GitHub Actions:
 
 La receta fija Python 2.7.18, pip 20.3.4, setuptools 44.1.1, wheel 0.34.2 y
 SCons 3.1.2, que mantienen compatibilidad con el sistema de compilación de esta
-versión antigua del motor. El compilador se selecciona desde la imagen
+versión antigua del motor. Como GitHub Actions ya no ofrece Python 2.7 en su
+imagen Windows, el workflow descarga el instalador oficial de Python y comprueba
+su SHA-256 antes de instalarlo. El compilador se selecciona desde la imagen
 `windows-2022` de GitHub Actions.
 
 Al finalizar una ejecución correcta, el artefacto se descarga desde la sección

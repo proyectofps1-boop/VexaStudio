@@ -14,13 +14,28 @@ jobs:
     timeout-minutes: 180
     steps:
       - name: Check out source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
-      - name: Set up legacy Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "2.7.18"
-          architecture: x64
+      - name: Install legacy Python
+        shell: pwsh
+        run: |
+          $installer = Join-Path $env:RUNNER_TEMP "python-2.7.18.amd64.msi"
+          Invoke-WebRequest -Uri "https://www.python.org/ftp/python/2.7.18/python-2.7.18.amd64.msi" -OutFile $installer
+          $expectedHash = "b74a3afa1e0bf2a6fc566a7b70d15c9bfabba3756fb077797d16fffa27800c05"
+          $actualHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $installer).Hash.ToLowerInvariant()
+          if ($actualHash -ne $expectedHash) {
+            throw "Python installer SHA256 mismatch: $actualHash"
+          }
+          $install = Start-Process -FilePath msiexec.exe -ArgumentList @("/i", $installer, "/qn", "ALLUSERS=1", "TARGETDIR=C:\Python27") -Wait -PassThru
+          if ($install.ExitCode -ne 0) {
+            throw "Python MSI installation failed with exit code $($install.ExitCode)"
+          }
+          if (-not (Test-Path -LiteralPath "C:\Python27\python.exe" -PathType Leaf)) {
+            throw "Python was not installed at C:\Python27"
+          }
+          Add-Content -Path $env:GITHUB_PATH -Value "C:\Python27"
+          Add-Content -Path $env:GITHUB_PATH -Value "C:\Python27\Scripts"
+          & "C:\Python27\python.exe" --version
 
       - name: Install pinned SCons toolchain
         run: |
