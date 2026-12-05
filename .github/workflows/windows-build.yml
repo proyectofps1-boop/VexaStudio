@@ -98,9 +98,10 @@ jobs:
           try {
             $deadline = (Get-Date).AddMinutes(5)
             $importedScene = $null
+            $importMetadata = Join-Path $project "blender_cube.glb.import"
             while ((Get-Date) -lt $deadline) {
               $importedScene = Get-ChildItem -LiteralPath $importDirectory -Filter "blender_cube.glb-*.scn" -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
-              if ($null -ne $importedScene) {
+              if ($null -ne $importedScene -and (Test-Path -LiteralPath $importMetadata -PathType Leaf)) {
                 break
               }
               if ($process.HasExited) {
@@ -108,7 +109,7 @@ jobs:
               }
               Start-Sleep -Seconds 2
             }
-            if ($null -eq $importedScene) {
+            if ($null -eq $importedScene -or -not (Test-Path -LiteralPath $importMetadata -PathType Leaf)) {
               if (Test-Path -LiteralPath $stdout) { Get-Content -LiteralPath $stdout }
               if (Test-Path -LiteralPath $stderr) { Get-Content -LiteralPath $stderr }
               throw "VexaStudio did not import the Blender 3.0 GLB within five minutes"
@@ -163,6 +164,7 @@ jobs:
           Expand-Archive -LiteralPath $archive -DestinationPath $extracted -Force
           $portableProject = Join-Path $extracted "smoke_project"
           Copy-Item -LiteralPath "tests/vexastudio" -Destination $portableProject -Recurse
+          Remove-Item -LiteralPath (Join-Path $portableProject "smoke_result.txt") -ErrorAction SilentlyContinue
           Push-Location $extracted
           try {
             $portableOutput = & ".\VexaStudio.exe" --no-window --path $portableProject --script res://smoke.gd 2>&1

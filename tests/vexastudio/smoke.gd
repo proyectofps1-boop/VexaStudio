@@ -4,6 +4,14 @@ func _fail(message):
 	printerr("VexaStudio smoke test failed: " + message)
 	quit(1)
 
+func _contains_mesh(node):
+	if node is MeshInstance:
+		return true
+	for child in node.get_children():
+		if _contains_mesh(child):
+			return true
+	return false
+
 func _init():
 	var required_classes = [
 		"Terrain3D",
@@ -25,7 +33,10 @@ func _init():
 		_fail("Blender 3.0 GLB was not imported as a PackedScene")
 		return
 	var blender_instance = blender_scene.instance()
-	if blender_instance == null or blender_instance.get_child_count() == 0:
+	if blender_instance == null:
+		_fail("Blender 3.0 scene could not be instantiated")
+		return
+	if not _contains_mesh(blender_instance):
 		_fail("Blender 3.0 scene did not import its mesh node")
 		return
 	blender_instance.free()
@@ -128,6 +139,30 @@ func _init():
 	saved_child.name = "SavedNode"
 	saved_scene_root.add_child(saved_child)
 	saved_child.owner = saved_scene_root
+	var saved_terrain = Terrain3D.new()
+	saved_terrain.name = "SavedTerrain"
+	saved_terrain.resolution = 8
+	saved_scene_root.add_child(saved_terrain)
+	saved_terrain.owner = saved_scene_root
+	var saved_environment = Environment3D.new()
+	saved_environment.name = "SavedEnvironment"
+	saved_environment.time_of_day = 18.0
+	saved_scene_root.add_child(saved_environment)
+	saved_environment.owner = saved_scene_root
+	var saved_interface = PlayerInterface.new()
+	saved_interface.name = "SavedPlayerInterface"
+	saved_interface.health = 42
+	saved_scene_root.add_child(saved_interface)
+	saved_interface.owner = saved_scene_root
+	var saved_profile = PerformanceProfile.new()
+	saved_profile.name = "SavedPerformanceProfile"
+	saved_profile.profile = PerformanceProfile.PROFILE_POWER_SAVING
+	saved_scene_root.add_child(saved_profile)
+	saved_profile.owner = saved_scene_root
+	var saved_diagnostics = VexaDiagnostics.new()
+	saved_diagnostics.name = "SavedDiagnostics"
+	saved_scene_root.add_child(saved_diagnostics)
+	saved_diagnostics.owner = saved_scene_root
 	var packed_scene = PackedScene.new()
 	if packed_scene.pack(saved_scene_root) != OK:
 		_fail("Could not pack a scene for saving")
@@ -137,9 +172,29 @@ func _init():
 		_fail("Could not save a scene")
 		return
 	var reopened_scene = ResourceLoader.load(save_path)
-	if reopened_scene == null or reopened_scene.instance() == null:
+	if reopened_scene == null:
 		_fail("Could not reopen the saved scene")
 		return
+	var reopened_instance = reopened_scene.instance()
+	if reopened_instance == null:
+		_fail("Could not instantiate the saved scene")
+		return
+	if reopened_instance.get_node("SavedTerrain").resolution != 8:
+		_fail("Saved Terrain3D settings did not survive scene reload")
+		return
+	if reopened_instance.get_node("SavedEnvironment").time_of_day != 18.0:
+		_fail("Saved Environment3D settings did not survive scene reload")
+		return
+	if reopened_instance.get_node("SavedPlayerInterface").health != 42:
+		_fail("Saved PlayerInterface settings did not survive scene reload")
+		return
+	if reopened_instance.get_node("SavedPerformanceProfile").profile != PerformanceProfile.PROFILE_POWER_SAVING:
+		_fail("Saved performance profile did not survive scene reload")
+		return
+	if reopened_instance.get_node("SavedDiagnostics").enabled:
+		_fail("Saved diagnostics settings did not survive scene reload")
+		return
+	reopened_instance.free()
 
 	var result_file = File.new()
 	if result_file.open("res://smoke_result.txt", File.WRITE) != OK:

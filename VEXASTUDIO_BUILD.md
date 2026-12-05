@@ -30,7 +30,9 @@ del binario de compilación es `VexaStudio.windows.opt.tools.64.exe`.
 El job también ejecuta `tests/vexastudio/smoke.gd` con `--no-window` y abre el
 proyecto de prueba en el editor. Tras crear el ZIP, repite la prueba de humo
 desde una carpeta extraída para comprobar que el ejecutable puede arrancar sin
-usar su ruta de compilación.
+usar su ruta de compilación. Además, descarga Blender 3.0.1 con verificación
+SHA-256, exporta una escena de prueba a GLB e intenta importarla en el editor
+antes de cargarla desde el motor.
 
 La compilación local requiere Python 2.7.18, las versiones de SCons indicadas
 arriba y el entorno de compilación x64 de Visual Studio 2022. Desde ese entorno
