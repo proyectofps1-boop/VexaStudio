@@ -94,7 +94,7 @@ jobs:
           $importDirectory = Join-Path $project ".import"
           $stdout = Join-Path $env:RUNNER_TEMP "vexastudio-import.stdout.log"
           $stderr = Join-Path $env:RUNNER_TEMP "vexastudio-import.stderr.log"
-          $process = Start-Process -FilePath $executable -ArgumentList @("--editor", "--no-window", "--path", $project) -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+          $process = Start-Process -FilePath $executable -ArgumentList @("--editor", "--path", $project) -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
           try {
             $deadline = (Get-Date).AddMinutes(5)
             $importedScene = $null
