@@ -29,7 +29,7 @@ de desarrollo, ejecutar:
 ```bat
 python -m pip install pip==20.3.4 setuptools==44.1.1 wheel==0.34.2
 python -m pip install scons==3.1.2
-scons -j2 platform=windows target=release_debug tools=yes verbose=yes progress=no
+scons -j2 platform=windows target=release_debug tools=yes CC=cl CXX=cl LINK=link AR=lib verbose=yes progress=no
 ```
 
 La configuración CI fija las versiones principales del toolchain y valida que

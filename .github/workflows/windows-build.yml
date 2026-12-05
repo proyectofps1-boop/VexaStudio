@@ -49,7 +49,7 @@ jobs:
 
       - name: Build Godot 3.0.5 editor
         shell: cmd
-        run: scons -j2 platform=windows target=release_debug tools=yes verbose=yes progress=no
+        run: scons -j2 platform=windows target=release_debug tools=yes CC=cl CXX=cl LINK=link AR=lib verbose=yes progress=no
 
       - name: Verify executable
         shell: pwsh
