@@ -26,9 +26,11 @@ class PlayerInterface : public Control {
 	ProgressBar *stamina_bar;
 
 	void _update_display();
+	void _configure_layout();
 
 protected:
 	static void _bind_methods();
+	void _notification(int p_what);
 
 public:
 	void set_health(float p_health);

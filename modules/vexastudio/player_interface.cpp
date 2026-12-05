@@ -72,6 +72,56 @@ void PlayerInterface::_update_display() {
 	ammunition_label->set_text(ammunition < 0 ? "Munici\xC3\xB3n: Infinita" : vformat("Munici\xC3\xB3n: %d", ammunition));
 }
 
+void PlayerInterface::_configure_layout() {
+	set_anchor(MARGIN_RIGHT, 1.0);
+	set_anchor(MARGIN_BOTTOM, 1.0);
+
+	health_label->set_margin(MARGIN_LEFT, 24);
+	health_label->set_margin(MARGIN_TOP, 20);
+	health_label->set_margin(MARGIN_RIGHT, 284);
+	health_label->set_margin(MARGIN_BOTTOM, 42);
+
+	health_bar->set_margin(MARGIN_LEFT, 24);
+	health_bar->set_margin(MARGIN_TOP, 44);
+	health_bar->set_margin(MARGIN_RIGHT, 284);
+	health_bar->set_margin(MARGIN_BOTTOM, 64);
+
+	stamina_label->set_margin(MARGIN_LEFT, 24);
+	stamina_label->set_margin(MARGIN_TOP, 72);
+	stamina_label->set_margin(MARGIN_RIGHT, 284);
+	stamina_label->set_margin(MARGIN_BOTTOM, 94);
+
+	stamina_bar->set_margin(MARGIN_LEFT, 24);
+	stamina_bar->set_margin(MARGIN_TOP, 96);
+	stamina_bar->set_margin(MARGIN_RIGHT, 284);
+	stamina_bar->set_margin(MARGIN_BOTTOM, 116);
+
+	ammunition_label->set_anchor(MARGIN_LEFT, 1.0);
+	ammunition_label->set_anchor(MARGIN_RIGHT, 1.0);
+	ammunition_label->set_anchor(MARGIN_TOP, 1.0);
+	ammunition_label->set_anchor(MARGIN_BOTTOM, 1.0);
+	ammunition_label->set_margin(MARGIN_LEFT, -204);
+	ammunition_label->set_margin(MARGIN_RIGHT, -24);
+	ammunition_label->set_margin(MARGIN_TOP, -52);
+	ammunition_label->set_margin(MARGIN_BOTTOM, -24);
+
+	crosshair->set_anchor(MARGIN_LEFT, 0.5);
+	crosshair->set_anchor(MARGIN_RIGHT, 0.5);
+	crosshair->set_anchor(MARGIN_TOP, 0.5);
+	crosshair->set_anchor(MARGIN_BOTTOM, 0.5);
+	crosshair->set_margin(MARGIN_LEFT, -10);
+	crosshair->set_margin(MARGIN_RIGHT, 10);
+	crosshair->set_margin(MARGIN_TOP, -10);
+	crosshair->set_margin(MARGIN_BOTTOM, 10);
+}
+
+void PlayerInterface::_notification(int p_what) {
+	Control::_notification(p_what);
+	if (p_what == NOTIFICATION_ENTER_TREE) {
+		_configure_layout();
+	}
+}
+
 void PlayerInterface::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("set_health", "health"), &PlayerInterface::set_health);
 	ClassDB::bind_method(D_METHOD("get_health"), &PlayerInterface::get_health);
@@ -105,65 +155,30 @@ PlayerInterface::PlayerInterface() {
 	ammunition = 30;
 	crosshair_enabled = true;
 
-	set_anchor(MARGIN_RIGHT, 1.0);
-	set_anchor(MARGIN_BOTTOM, 1.0);
-
 	health_label = memnew(Label);
 	health_label->set_name("HealthLabel");
-	health_label->set_margin(MARGIN_LEFT, 24);
-	health_label->set_margin(MARGIN_TOP, 20);
-	health_label->set_margin(MARGIN_RIGHT, 284);
-	health_label->set_margin(MARGIN_BOTTOM, 42);
 	add_child(health_label);
 
 	health_bar = memnew(ProgressBar);
 	health_bar->set_name("HealthBar");
-	health_bar->set_margin(MARGIN_LEFT, 24);
-	health_bar->set_margin(MARGIN_TOP, 44);
-	health_bar->set_margin(MARGIN_RIGHT, 284);
-	health_bar->set_margin(MARGIN_BOTTOM, 64);
 	add_child(health_bar);
 
 	stamina_label = memnew(Label);
 	stamina_label->set_name("StaminaLabel");
-	stamina_label->set_margin(MARGIN_LEFT, 24);
-	stamina_label->set_margin(MARGIN_TOP, 72);
-	stamina_label->set_margin(MARGIN_RIGHT, 284);
-	stamina_label->set_margin(MARGIN_BOTTOM, 94);
 	add_child(stamina_label);
 
 	stamina_bar = memnew(ProgressBar);
 	stamina_bar->set_name("StaminaBar");
-	stamina_bar->set_margin(MARGIN_LEFT, 24);
-	stamina_bar->set_margin(MARGIN_TOP, 96);
-	stamina_bar->set_margin(MARGIN_RIGHT, 284);
-	stamina_bar->set_margin(MARGIN_BOTTOM, 116);
 	add_child(stamina_bar);
 
 	ammunition_label = memnew(Label);
 	ammunition_label->set_name("AmmunitionLabel");
-	ammunition_label->set_anchor(MARGIN_LEFT, 1.0);
-	ammunition_label->set_anchor(MARGIN_RIGHT, 1.0);
-	ammunition_label->set_anchor(MARGIN_TOP, 1.0);
-	ammunition_label->set_anchor(MARGIN_BOTTOM, 1.0);
-	ammunition_label->set_margin(MARGIN_LEFT, -204);
-	ammunition_label->set_margin(MARGIN_RIGHT, -24);
-	ammunition_label->set_margin(MARGIN_TOP, -52);
-	ammunition_label->set_margin(MARGIN_BOTTOM, -24);
 	add_child(ammunition_label);
 
 	crosshair = memnew(Label);
 	crosshair->set_name("Crosshair");
 	crosshair->set_text("+");
 	crosshair->set_align(Label::ALIGN_CENTER);
-	crosshair->set_anchor(MARGIN_LEFT, 0.5);
-	crosshair->set_anchor(MARGIN_RIGHT, 0.5);
-	crosshair->set_anchor(MARGIN_TOP, 0.5);
-	crosshair->set_anchor(MARGIN_BOTTOM, 0.5);
-	crosshair->set_margin(MARGIN_LEFT, -10);
-	crosshair->set_margin(MARGIN_RIGHT, 10);
-	crosshair->set_margin(MARGIN_TOP, -10);
-	crosshair->set_margin(MARGIN_BOTTOM, 10);
 	add_child(crosshair);
 
 	_update_display();

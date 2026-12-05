@@ -87,6 +87,7 @@ void Terrain3D::_rebuild() {
 	Ref<SurfaceTool> surface;
 	surface.instance();
 	surface->begin(Mesh::PRIMITIVE_TRIANGLES);
+	surface->add_smooth_group(true);
 	PoolVector<Vector3> collision_faces;
 
 	for (int z = 0; z < resolution - 1; z++) {
@@ -124,6 +125,7 @@ void Terrain3D::_rebuild() {
 	}
 
 	surface->generate_normals();
+	surface->index();
 	set_mesh(surface->commit());
 
 	if (collision_enabled) {
