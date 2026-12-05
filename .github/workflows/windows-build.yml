@@ -47,7 +47,6 @@ jobs:
         with:
           arch: amd64
           vsversion: "2022"
-          toolset: "14.3"
 
       - name: Build Godot 3.0.5 editor
         shell: cmd
