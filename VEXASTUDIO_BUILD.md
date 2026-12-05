@@ -24,12 +24,14 @@ Al finalizar una ejecución correcta, el artefacto se descarga desde la sección
 
 La compilación local requiere Python 2.7.18, las versiones de SCons indicadas
 arriba y el entorno de compilación x64 de Visual Studio 2022. Desde ese entorno
-de desarrollo, ejecutar:
+de desarrollo, ejecutar. La compilación queda en un solo job para evitar la
+condición de carrera observada entre la generación de cabeceras del splash y
+los archivos C++:
 
 ```bat
 python -m pip install pip==20.3.4 setuptools==44.1.1 wheel==0.34.2
 python -m pip install scons==3.1.2
-scons -j2 platform=windows target=release_debug tools=yes CC=cl CXX=cl LINK=link AR=lib verbose=yes progress=no
+scons platform=windows target=release_debug tools=yes CC=cl CXX=cl LINK=link AR=lib verbose=yes progress=no
 ```
 
 La configuración CI fija las versiones principales del toolchain y valida que
