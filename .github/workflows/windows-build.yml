@@ -95,7 +95,7 @@ jobs:
           $stderr = Join-Path $env:RUNNER_TEMP "vexastudio-import.stderr.log"
           $resultFile = Join-Path $project "blender_import_result.txt"
           Remove-Item -LiteralPath $resultFile -ErrorAction SilentlyContinue
-          $process = Start-Process -FilePath $executable -ArgumentList @("--editor", "--path", $project) -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+          $process = Start-Process -FilePath $executable -ArgumentList @("--editor", "--verbose", "--path", $project) -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
           try {
             $deadline = (Get-Date).AddMinutes(3)
             while ((Get-Date) -lt $deadline) {
@@ -108,8 +108,15 @@ jobs:
               Start-Sleep -Seconds 2
             }
             if (-not (Test-Path -LiteralPath $resultFile -PathType Leaf)) {
+              Write-Output "Project files after editor startup:"
+              Get-ChildItem -LiteralPath $project -Force -Recurse -File -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName
               if (Test-Path -LiteralPath $stdout) { Get-Content -LiteralPath $stdout }
               if (Test-Path -LiteralPath $stderr) { Get-Content -LiteralPath $stderr }
+              $logDirectory = Join-Path $env:APPDATA "Godot"
+              if (Test-Path -LiteralPath $logDirectory) {
+                Write-Output "Godot user logs:"
+                Get-ChildItem -LiteralPath $logDirectory -Filter "*.log" -File -Recurse -ErrorAction SilentlyContinue | ForEach-Object { Get-Content -LiteralPath $_.FullName }
+              }
               throw "VexaStudio did not report the Blender 3.0 GLB import result within three minutes"
             }
             $result = (Get-Content -LiteralPath $resultFile -Raw).Trim()
