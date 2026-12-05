@@ -46,7 +46,6 @@ jobs:
         uses: ilammy/msvc-dev-cmd@v1
         with:
           arch: amd64
-          vsversion: "2022"
 
       - name: Build Godot 3.0.5 editor
         shell: cmd
