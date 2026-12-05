@@ -69,7 +69,7 @@ void PlayerInterface::_update_display() {
 	stamina_bar->set_max(max_stamina);
 	stamina_bar->set_value(stamina);
 	stamina_label->set_text(vformat("Energia: %s / %s", String::num(stamina), String::num(max_stamina)));
-	ammunition_label->set_text(ammunition < 0 ? "Municion: Infinita" : vformat("Municion: %d", ammunition));
+	ammunition_label->set_text(ammunition < 0 ? "Munici\xC3\xB3n: Infinita" : vformat("Munici\xC3\xB3n: %d", ammunition));
 }
 
 void PlayerInterface::_bind_methods() {

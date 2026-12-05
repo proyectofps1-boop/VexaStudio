@@ -8,12 +8,12 @@
 #include "core/image.h"
 #include "scene/resources/surface_tool.h"
 
-void Terrain3D::set_heightmap(const Ref<ImageTexture> &p_heightmap) {
+void Terrain3D::set_heightmap(const Ref<Texture> &p_heightmap) {
 	heightmap = p_heightmap;
 	_rebuild();
 }
 
-Ref<ImageTexture> Terrain3D::get_heightmap() const {
+Ref<Texture> Terrain3D::get_heightmap() const {
 	return heightmap;
 }
 
@@ -155,7 +155,7 @@ void Terrain3D::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("is_collision_enabled"), &Terrain3D::is_collision_enabled);
 	ClassDB::bind_method(D_METHOD("rebuild"), &Terrain3D::rebuild);
 
-	ADD_PROPERTY(PropertyInfo(Variant::OBJECT, "heightmap", PROPERTY_HINT_RESOURCE_TYPE, "ImageTexture"), "set_heightmap", "get_heightmap");
+	ADD_PROPERTY(PropertyInfo(Variant::OBJECT, "heightmap", PROPERTY_HINT_RESOURCE_TYPE, "Texture"), "set_heightmap", "get_heightmap");
 	ADD_PROPERTY(PropertyInfo(Variant::VECTOR2, "terrain_size"), "set_terrain_size", "get_terrain_size");
 	ADD_PROPERTY(PropertyInfo(Variant::REAL, "height_scale", PROPERTY_HINT_RANGE, "0,1000,0.1"), "set_height_scale", "get_height_scale");
 	ADD_PROPERTY(PropertyInfo(Variant::INT, "resolution", PROPERTY_HINT_RANGE, "2,256,1"), "set_resolution", "get_resolution");

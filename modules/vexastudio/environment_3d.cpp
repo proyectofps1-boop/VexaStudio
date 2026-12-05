@@ -1,12 +1,13 @@
 /* Copyright (c) VexaStudio contributors. SPDX-License-Identifier: MIT */
 #include "environment_3d.h"
 
+#include "core/engine.h"
 #include "core/math/math_funcs.h"
 #include "scene/3d/light.h"
 #include "scene/resources/environment.h"
 
 void Environment3D::set_time_of_day(float p_time) {
-	time_of_day = Math::fposmod(p_time, 24.0);
+	time_of_day = Math::fposmod(p_time, 24.0f);
 	_update_environment();
 }
 
@@ -24,7 +25,7 @@ float Environment3D::get_day_length_seconds() const {
 
 void Environment3D::set_animate_time(bool p_enabled) {
 	animate_time = p_enabled;
-	set_process(animate_time);
+	set_process(animate_time && !Engine::get_singleton()->is_editor_hint());
 }
 
 bool Environment3D::is_time_animated() const {
@@ -103,9 +104,10 @@ void Environment3D::_update_environment() {
 void Environment3D::_notification(int p_what) {
 	WorldEnvironment::_notification(p_what);
 	if (p_what == NOTIFICATION_ENTER_TREE) {
+		set_process(animate_time && !Engine::get_singleton()->is_editor_hint());
 		_update_environment();
-	} else if (p_what == NOTIFICATION_PROCESS && animate_time) {
-		time_of_day = Math::fposmod(time_of_day + (24.0 * get_process_delta_time() / day_length_seconds), 24.0);
+	} else if (p_what == NOTIFICATION_PROCESS && animate_time && !Engine::get_singleton()->is_editor_hint()) {
+		time_of_day = Math::fposmod(time_of_day + (24.0f * get_process_delta_time() / day_length_seconds), 24.0f);
 		_update_environment();
 	}
 }
@@ -129,7 +131,7 @@ void Environment3D::_bind_methods() {
 	ADD_PROPERTY(PropertyInfo(Variant::REAL, "time_of_day", PROPERTY_HINT_RANGE, "0,24,0.01"), "set_time_of_day", "get_time_of_day");
 	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "animate_time"), "set_animate_time", "is_time_animated");
 	ADD_PROPERTY(PropertyInfo(Variant::REAL, "day_length_seconds", PROPERTY_HINT_RANGE, "1,86400,1"), "set_day_length_seconds", "get_day_length_seconds");
-	ADD_PROPERTY(PropertyInfo(Variant::NODE_PATH, "sun_light_path", PROPERTY_HINT_NODE_PATH_VALID_TYPES, "DirectionalLight"), "set_sun_light_path", "get_sun_light_path");
+	ADD_PROPERTY(PropertyInfo(Variant::NODE_PATH, "sun_light_path"), "set_sun_light_path", "get_sun_light_path");
 	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "fog_enabled"), "set_fog_enabled", "is_fog_enabled");
 	ADD_PROPERTY(PropertyInfo(Variant::REAL, "fog_start_distance", PROPERTY_HINT_RANGE, "0,10000,1"), "set_fog_start_distance", "get_fog_start_distance");
 	ADD_PROPERTY(PropertyInfo(Variant::REAL, "fog_curve", PROPERTY_HINT_RANGE, "0.01,8,0.01"), "set_fog_curve", "get_fog_curve");

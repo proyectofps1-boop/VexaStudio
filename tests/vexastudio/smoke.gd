@@ -17,6 +17,19 @@ func _init():
 			_fail("Missing native class: " + class_name)
 			return
 
+	var blender_scene = ResourceLoader.load("res://blender_cube.glb")
+	if blender_scene == null:
+		_fail("Could not load the scene exported by Blender 3.0")
+		return
+	if not (blender_scene is PackedScene):
+		_fail("Blender 3.0 GLB was not imported as a PackedScene")
+		return
+	var blender_instance = blender_scene.instance()
+	if blender_instance == null or blender_instance.get_child_count() == 0:
+		_fail("Blender 3.0 scene did not import its mesh node")
+		return
+	blender_instance.free()
+
 	var scene = Spatial.new()
 	root.add_child(scene)
 
@@ -119,7 +132,7 @@ func _init():
 	if packed_scene.pack(saved_scene_root) != OK:
 		_fail("Could not pack a scene for saving")
 		return
-	var save_path = "user://VexaStudioSmokeScene.tscn"
+	var save_path = "res://VexaStudioSmokeScene.tscn"
 	if ResourceSaver.save(save_path, packed_scene) != OK:
 		_fail("Could not save a scene")
 		return

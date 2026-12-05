@@ -60,6 +60,66 @@ jobs:
           }
           Get-Item -LiteralPath $executable | Select-Object FullName, Length
 
+      - name: Export a Blender 3.0 compatibility fixture
+        shell: pwsh
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP "blender-3.0.1-windows-x64.zip"
+          $blenderRoot = Join-Path $env:RUNNER_TEMP "blender-3.0.1"
+          Invoke-WebRequest -Uri "https://download.blender.org/release/Blender3.0/blender-3.0.1-windows-x64.zip" -OutFile $archive
+          $expectedHash = "e456894573781d16755168a2c492350035680f51ee1664c666b6a5b40204848b"
+          $actualHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash.ToLowerInvariant()
+          if ($actualHash -ne $expectedHash) {
+            throw "Blender archive SHA256 mismatch: $actualHash"
+          }
+          Expand-Archive -LiteralPath $archive -DestinationPath $blenderRoot -Force
+          $blender = Get-ChildItem -LiteralPath $blenderRoot -Filter "blender.exe" -File -Recurse | Select-Object -First 1
+          if ($null -eq $blender) {
+            throw "Blender 3.0.1 executable was not found after extraction"
+          }
+          $project = (Resolve-Path "tests/vexastudio").Path
+          $fixture = Join-Path $project "blender_cube.glb"
+          & $blender.FullName --background --factory-startup --python "tests/vexastudio/blender_export_smoke.py" -- $fixture
+          if ($LASTEXITCODE -ne 0) {
+            throw "Blender 3.0.1 failed to export the GLB fixture"
+          }
+          if (-not (Test-Path -LiteralPath $fixture -PathType Leaf)) {
+            throw "Blender 3.0.1 did not create the GLB fixture"
+          }
+
+      - name: Verify the editor imports Blender's GLB
+        shell: pwsh
+        run: |
+          $executable = (Resolve-Path "bin/VexaStudio.windows.opt.tools.64.exe").Path
+          $project = (Resolve-Path "tests/vexastudio").Path
+          $importDirectory = Join-Path $project ".import"
+          $stdout = Join-Path $env:RUNNER_TEMP "vexastudio-import.stdout.log"
+          $stderr = Join-Path $env:RUNNER_TEMP "vexastudio-import.stderr.log"
+          $process = Start-Process -FilePath $executable -ArgumentList @("--editor", "--no-window", "--path", $project) -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+          try {
+            $deadline = (Get-Date).AddMinutes(5)
+            $importedScene = $null
+            while ((Get-Date) -lt $deadline) {
+              $importedScene = Get-ChildItem -LiteralPath $importDirectory -Filter "blender_cube.glb-*.scn" -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+              if ($null -ne $importedScene) {
+                break
+              }
+              if ($process.HasExited) {
+                break
+              }
+              Start-Sleep -Seconds 2
+            }
+            if ($null -eq $importedScene) {
+              if (Test-Path -LiteralPath $stdout) { Get-Content -LiteralPath $stdout }
+              if (Test-Path -LiteralPath $stderr) { Get-Content -LiteralPath $stderr }
+              throw "VexaStudio did not import the Blender 3.0 GLB within five minutes"
+            }
+            Write-Output "Imported Blender scene: $($importedScene.FullName)"
+          } finally {
+            if (-not $process.HasExited) {
+              Stop-Process -Id $process.Id -Force
+            }
+          }
+
       - name: Smoke-test VexaStudio tools
         shell: pwsh
         run: |

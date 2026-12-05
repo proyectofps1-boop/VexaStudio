@@ -12,7 +12,7 @@ class Terrain3D : public MeshInstance {
 
 	GDCLASS(Terrain3D, MeshInstance);
 
-	Ref<ImageTexture> heightmap;
+	Ref<Texture> heightmap;
 	Vector2 terrain_size;
 	float height_scale;
 	int resolution;
@@ -26,8 +26,8 @@ protected:
 	void _notification(int p_what);
 
 public:
-	void set_heightmap(const Ref<ImageTexture> &p_heightmap);
-	Ref<ImageTexture> get_heightmap() const;
+	void set_heightmap(const Ref<Texture> &p_heightmap);
+	Ref<Texture> get_heightmap() const;
 
 	void set_terrain_size(const Vector2 &p_size);
 	Vector2 get_terrain_size() const;

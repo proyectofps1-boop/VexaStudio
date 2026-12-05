@@ -15,9 +15,10 @@ portable no requiere instalador: descomprime el ZIP y ejecuta
 - `PlayerInterface` muestra barras de vida y energía, munición y punto de mira;
   sus valores se pueden actualizar desde GDScript o C++.
 - `PerformanceProfile` limita los FPS a 30, 60 o sin límite. No cambia la
-  calidad gráfica del proyecto.
+  calidad gráfica del proyecto y restaura el límite anterior al salir del
+  árbol de escenas.
 - `VexaDiagnostics` muestra FPS, memoria, objetos activos y objetos dibujados
-  durante la ejecución.
+  durante la ejecución; no altera la interfaz del editor.
 
 El editor selecciona español cuando el idioma del sistema no coincide con otra
 traducción disponible. Las preferencias de idioma siguen siendo configurables.
