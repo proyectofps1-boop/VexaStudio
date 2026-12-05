@@ -168,18 +168,31 @@ jobs:
           }
 
       - name: Verify the editor opens a project
+        id: editor-open
+        continue-on-error: true
         shell: pwsh
         run: |
           $executable = (Resolve-Path "bin/VexaStudio.windows.opt.tools.64.exe").Path
           $project = (Resolve-Path "tests/vexastudio").Path
-          $output = & $executable --no-window --editor --path $project --quit 2>&1
-          $exitCode = $LASTEXITCODE
-          $output | ForEach-Object { Write-Output $_ }
-          if ($exitCode -ne 0) {
-            throw "Editor project-open smoke test exited with code $exitCode"
+          $stdout = Join-Path $env:RUNNER_TEMP "vexastudio-editor-open.stdout.log"
+          $stderr = Join-Path $env:RUNNER_TEMP "vexastudio-editor-open.stderr.log"
+          $arguments = @("--no-window", "--editor", "--path", $project, "--quit")
+          $process = Start-Process -FilePath $executable -ArgumentList $arguments -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+          if (-not $process.WaitForExit(120000)) {
+            Stop-Process -Id $process.Id -Force
+            if (Test-Path -LiteralPath $stdout) { Get-Content -LiteralPath $stdout }
+            if (Test-Path -LiteralPath $stderr) { Get-Content -LiteralPath $stderr }
+            throw "Editor project-open smoke test timed out after two minutes"
+          }
+          if (Test-Path -LiteralPath $stdout) { Get-Content -LiteralPath $stdout }
+          if (Test-Path -LiteralPath $stderr) { Get-Content -LiteralPath $stderr }
+          if ($process.ExitCode -ne 0) {
+            throw "Editor project-open smoke test exited with code $($process.ExitCode)"
           }
 
       - name: Assemble portable ZIP
+        id: portable-package
+        continue-on-error: true
         shell: pwsh
         run: |
           $package = Join-Path $env:RUNNER_TEMP "VexaStudioPortable"
@@ -197,11 +210,21 @@ jobs:
           Remove-Item -LiteralPath (Join-Path $portableProject "smoke_result.txt") -ErrorAction SilentlyContinue
           Push-Location $extracted
           try {
-            $portableOutput = & ".\VexaStudio.exe" --no-window --path $portableProject --script res://smoke.gd 2>&1
-            $portableExitCode = $LASTEXITCODE
-            $portableOutput | ForEach-Object { Write-Output $_ }
-            if ($portableExitCode -ne 0) {
-              throw "The extracted portable package failed its smoke test (exit code $portableExitCode)"
+            $portableExecutable = Join-Path $extracted "VexaStudio.exe"
+            $stdout = Join-Path $env:RUNNER_TEMP "vexastudio-portable.stdout.log"
+            $stderr = Join-Path $env:RUNNER_TEMP "vexastudio-portable.stderr.log"
+            $arguments = @("--no-window", "--path", $portableProject, "--script", "res://smoke.gd")
+            $process = Start-Process -FilePath $portableExecutable -ArgumentList $arguments -WorkingDirectory $extracted -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+            if (-not $process.WaitForExit(120000)) {
+              Stop-Process -Id $process.Id -Force
+              if (Test-Path -LiteralPath $stdout) { Get-Content -LiteralPath $stdout }
+              if (Test-Path -LiteralPath $stderr) { Get-Content -LiteralPath $stderr }
+              throw "The extracted portable package smoke test timed out after two minutes"
+            }
+            if (Test-Path -LiteralPath $stdout) { Get-Content -LiteralPath $stdout }
+            if (Test-Path -LiteralPath $stderr) { Get-Content -LiteralPath $stderr }
+            if ($process.ExitCode -ne 0) {
+              throw "The extracted portable package failed its smoke test (exit code $($process.ExitCode))"
             }
             $portableResultFile = Join-Path $portableProject "smoke_result.txt"
             if (-not (Test-Path -LiteralPath $portableResultFile) -or (Get-Content -LiteralPath $portableResultFile -Raw).Trim() -ne "VEXASTUDIO_SMOKE_OK") {
@@ -235,6 +258,6 @@ jobs:
           retention-days: 14
 
       - name: Preserve smoke-test failure status
-        if: steps.blender-import.outcome == 'failure' || steps.native-smoke.outcome == 'failure'
+        if: steps.blender-import.outcome == 'failure' || steps.native-smoke.outcome == 'failure' || steps.editor-open.outcome == 'failure' || steps.portable-package.outcome == 'failure'
         shell: pwsh
         run: throw "A Blender import or VexaStudio tools test failed; package artifacts are available for the other checks."
