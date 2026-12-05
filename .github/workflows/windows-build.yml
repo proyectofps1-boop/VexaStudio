@@ -1,0 +1,56 @@
+name: Windows x64 build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-x64:
+    runs-on: windows-2022
+    timeout-minutes: 180
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up legacy Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "2.7.18"
+          architecture: x64
+
+      - name: Install pinned SCons toolchain
+        run: |
+          python -m pip install pip==20.3.4 setuptools==44.1.1 wheel==0.34.2
+          python -m pip install scons==3.1.2
+
+      - name: Set up MSVC x64
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: amd64
+          vsversion: "2022"
+          toolset: "14.3"
+
+      - name: Build Godot 3.0.5 editor
+        shell: cmd
+        run: scons -j2 platform=windows target=release_debug tools=yes verbose=yes progress=no
+
+      - name: Verify executable
+        shell: pwsh
+        run: |
+          $executable = "bin/godot.windows.opt.tools.64.exe"
+          if (-not (Test-Path -LiteralPath $executable -PathType Leaf)) {
+            throw "Expected x64 editor executable was not produced: $executable"
+          }
+          Get-Item -LiteralPath $executable | Select-Object FullName, Length
+
+      - name: Upload Windows x64 editor
+        uses: actions/upload-artifact@v4
+        with:
+          name: VexaStudio-Godot-3.0.5-Windows-x64
+          path: bin/godot.windows.opt.tools.64.exe
+          if-no-files-found: error
+          retention-days: 14

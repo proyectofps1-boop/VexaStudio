@@ -1,0 +1,35 @@
+# VexaStudio — base de compilación
+
+Esta primera etapa incorpora el árbol fuente de Godot 3.0.5 proporcionado para
+VexaStudio, conservando sus archivos de licencia y la estructura original. El
+logotipo entregado se guarda sin modificaciones en `branding/VexaStudio.png`.
+
+## Compilación de Windows x64
+
+El workflow `.github/workflows/windows-build.yml` compila el editor para
+Windows x64 con MSVC y publica el ejecutable como artefacto de GitHub Actions:
+
+`VexaStudio-Godot-3.0.5-Windows-x64`
+
+La receta fija Python 2.7.18, pip 20.3.4, setuptools 44.1.1, wheel 0.34.2 y
+SCons 3.1.2, que mantienen compatibilidad con el sistema de compilación de esta
+versión antigua del motor. El compilador se selecciona desde la imagen
+`windows-2022` de GitHub Actions.
+
+Al finalizar una ejecución correcta, el artefacto se descarga desde la sección
+**Artifacts** del resumen del workflow. El nombre esperado del binario es
+`godot.windows.opt.tools.64.exe`.
+
+La compilación local requiere Python 2.7.18, las versiones de SCons indicadas
+arriba y el entorno de compilación x64 de Visual Studio 2022. Desde ese entorno
+de desarrollo, ejecutar:
+
+```bat
+python -m pip install pip==20.3.4 setuptools==44.1.1 wheel==0.34.2
+python -m pip install scons==3.1.2
+scons -j2 platform=windows target=release_debug tools=yes verbose=yes progress=no
+```
+
+La configuración CI fija las versiones principales del toolchain y valida que
+se genere el ejecutable; GitHub puede actualizar los componentes menores de la
+imagen hospedada `windows-2022` con el tiempo.
