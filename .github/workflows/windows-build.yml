@@ -87,6 +87,8 @@ jobs:
           }
 
       - name: Verify the editor imports Blender's GLB
+        id: blender-import
+        continue-on-error: true
         shell: pwsh
         run: |
           $executable = (Resolve-Path "bin/VexaStudio.windows.opt.tools.64.exe").Path
@@ -108,6 +110,8 @@ jobs:
               Start-Sleep -Seconds 2
             }
             if (-not (Test-Path -LiteralPath $resultFile -PathType Leaf)) {
+              $process.Refresh()
+              Write-Output "Editor process: PID=$($process.Id), exited=$($process.HasExited), window='$($process.MainWindowTitle)'"
               Write-Output "Project files after editor startup:"
               Get-ChildItem -LiteralPath $project -Force -Recurse -File -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName
               if (Test-Path -LiteralPath $stdout) { Get-Content -LiteralPath $stdout }
@@ -218,3 +222,8 @@ jobs:
             bin/VexaStudio.windows.opt.tools.64.exe
           if-no-files-found: error
           retention-days: 14
+
+      - name: Preserve Blender import failure status
+        if: steps.blender-import.outcome == 'failure'
+        shell: pwsh
+        run: throw "The Blender 3.0 GLB import test failed; package artifacts are available for the other passing checks."
