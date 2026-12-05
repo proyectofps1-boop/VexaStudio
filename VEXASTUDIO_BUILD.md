@@ -3,6 +3,9 @@
 Esta primera etapa incorpora el árbol fuente de Godot 3.0.5 proporcionado para
 VexaStudio, conservando sus archivos de licencia y la estructura original. El
 logotipo entregado se guarda sin modificaciones en `branding/VexaStudio.png`.
+Se añadieron dos ajustes acotados para MSVC moderno: selección explícita de las
+herramientas SCons y uso de las funciones estándar `log2f`/`exp2f` en lugar de
+redefinirlas cuando el compilador ya las proporciona.
 
 ## Compilación de Windows x64
 
