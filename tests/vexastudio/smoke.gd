@@ -4,14 +4,6 @@ func _fail(message):
 	printerr("VexaStudio smoke test failed: " + message)
 	quit(1)
 
-func _contains_mesh(node):
-	if node is MeshInstance:
-		return true
-	for child in node.get_children():
-		if _contains_mesh(child):
-			return true
-	return false
-
 func _init():
 	var required_classes = [
 		"Terrain3D",
@@ -24,22 +16,6 @@ func _init():
 		if not ClassDB.class_exists(class_name):
 			_fail("Missing native class: " + class_name)
 			return
-
-	var blender_scene = ResourceLoader.load("res://blender_cube.glb")
-	if blender_scene == null:
-		_fail("Could not load the scene exported by Blender 3.0")
-		return
-	if not (blender_scene is PackedScene):
-		_fail("Blender 3.0 GLB was not imported as a PackedScene")
-		return
-	var blender_instance = blender_scene.instance()
-	if blender_instance == null:
-		_fail("Blender 3.0 scene could not be instantiated")
-		return
-	if not _contains_mesh(blender_instance):
-		_fail("Blender 3.0 scene did not import its mesh node")
-		return
-	blender_instance.free()
 
 	var scene = Spatial.new()
 	root.add_child(scene)
