@@ -141,15 +141,26 @@ jobs:
           }
 
       - name: Smoke-test VexaStudio tools
+        id: native-smoke
+        continue-on-error: true
         shell: pwsh
         run: |
           $executable = (Resolve-Path "bin/VexaStudio.windows.opt.tools.64.exe").Path
           $project = (Resolve-Path "tests/vexastudio").Path
-          $output = & $executable --no-window --path $project --script res://smoke.gd 2>&1
-          $exitCode = $LASTEXITCODE
-          $output | ForEach-Object { Write-Output $_ }
-          if ($exitCode -ne 0) {
-            throw "VexaStudio native tools smoke test exited with code $exitCode"
+          $stdout = Join-Path $env:RUNNER_TEMP "vexastudio-smoke.stdout.log"
+          $stderr = Join-Path $env:RUNNER_TEMP "vexastudio-smoke.stderr.log"
+          $arguments = @("--no-window", "--path", $project, "--script", "res://smoke.gd")
+          $process = Start-Process -FilePath $executable -ArgumentList $arguments -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+          if (-not $process.WaitForExit(120000)) {
+            Stop-Process -Id $process.Id -Force
+            if (Test-Path -LiteralPath $stdout) { Get-Content -LiteralPath $stdout }
+            if (Test-Path -LiteralPath $stderr) { Get-Content -LiteralPath $stderr }
+            throw "VexaStudio native tools smoke test timed out after two minutes"
+          }
+          if (Test-Path -LiteralPath $stdout) { Get-Content -LiteralPath $stdout }
+          if (Test-Path -LiteralPath $stderr) { Get-Content -LiteralPath $stderr }
+          if ($process.ExitCode -ne 0) {
+            throw "VexaStudio native tools smoke test exited with code $($process.ExitCode)"
           }
           $resultFile = Join-Path $project "smoke_result.txt"
           if (-not (Test-Path -LiteralPath $resultFile) -or (Get-Content -LiteralPath $resultFile -Raw).Trim() -ne "VEXASTUDIO_SMOKE_OK") {
@@ -223,7 +234,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      - name: Preserve Blender import failure status
-        if: steps.blender-import.outcome == 'failure'
+      - name: Preserve smoke-test failure status
+        if: steps.blender-import.outcome == 'failure' -or steps.native-smoke.outcome == 'failure'
         shell: pwsh
-        run: throw "The Blender 3.0 GLB import test failed; package artifacts are available for the other passing checks."
+        run: throw "A Blender import or VexaStudio tools test failed; package artifacts are available for the other checks."
