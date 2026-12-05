@@ -86,6 +86,7 @@ func _init():
 		_fail("PlayerInterface did not retain updated player values")
 		return
 
+	var original_target_fps = Engine.get_target_fps()
 	var performance_profile = PerformanceProfile.new()
 	performance_profile.profile = PerformanceProfile.PROFILE_POWER_SAVING
 	scene.add_child(performance_profile)
@@ -95,6 +96,10 @@ func _init():
 	performance_profile.profile = PerformanceProfile.PROFILE_UNCAPPED
 	if Engine.get_target_fps() != 0:
 		_fail("Uncapped profile did not remove the FPS limit")
+		return
+	performance_profile.free()
+	if Engine.get_target_fps() != original_target_fps:
+		_fail("Performance profile did not restore the previous FPS limit")
 		return
 
 	var diagnostics = VexaDiagnostics.new()

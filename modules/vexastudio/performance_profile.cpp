@@ -4,6 +4,14 @@
 #include "core/engine.h"
 
 void PerformanceProfile::_apply_profile() {
+	if (Engine::get_singleton()->is_editor_hint()) {
+		return;
+	}
+	if (!profile_applied) {
+		previous_target_fps = Engine::get_singleton()->get_target_fps();
+		profile_applied = true;
+	}
+
 	switch (profile) {
 		case PROFILE_POWER_SAVING:
 			Engine::get_singleton()->set_target_fps(30);
@@ -23,7 +31,9 @@ void PerformanceProfile::set_profile(Profile p_profile) {
 		return;
 	}
 	profile = p_profile;
-	_apply_profile();
+	if (is_inside_tree()) {
+		_apply_profile();
+	}
 }
 
 PerformanceProfile::Profile PerformanceProfile::get_profile() const {
@@ -34,6 +44,9 @@ void PerformanceProfile::_notification(int p_what) {
 	Node::_notification(p_what);
 	if (p_what == NOTIFICATION_ENTER_TREE) {
 		_apply_profile();
+	} else if (p_what == NOTIFICATION_EXIT_TREE && profile_applied) {
+		Engine::get_singleton()->set_target_fps(previous_target_fps);
+		profile_applied = false;
 	}
 }
 
@@ -50,4 +63,6 @@ void PerformanceProfile::_bind_methods() {
 
 PerformanceProfile::PerformanceProfile() {
 	profile = PROFILE_BALANCED;
+	previous_target_fps = 0;
+	profile_applied = false;
 }

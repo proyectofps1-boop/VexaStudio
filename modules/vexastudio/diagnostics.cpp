@@ -1,16 +1,18 @@
 /* Copyright (c) VexaStudio contributors. SPDX-License-Identifier: MIT */
 #include "diagnostics.h"
 
+#include "core/engine.h"
 #include "main/performance.h"
 #include "scene/gui/label.h"
 #include "scene/gui/panel.h"
 
 void VexaDiagnostics::set_enabled(bool p_enabled) {
 	enabled = p_enabled;
-	set_visible(enabled);
-	set_process(enabled);
+	const bool active = enabled && !Engine::get_singleton()->is_editor_hint();
+	set_visible(active);
+	set_process(active);
 	time_since_update = 0.0;
-	if (enabled) {
+	if (active) {
 		_update_metrics();
 	}
 }

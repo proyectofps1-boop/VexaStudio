@@ -17,6 +17,8 @@ public:
 
 private:
 	Profile profile;
+	int previous_target_fps;
+	bool profile_applied;
 
 	void _apply_profile();
 
