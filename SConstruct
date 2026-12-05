@@ -67,6 +67,8 @@ if (os.name == "posix"):
 elif (os.name == "nt"):
     if (os.getenv("VCINSTALLDIR") == None or platform_arg == "android" or platform_arg == "javascript"):
         custom_tools = ['mingw']
+    else:
+        custom_tools = ['msvc', 'mslink', 'mslib']
 
 env_base = Environment(tools=custom_tools)
 if 'TERM' in os.environ:

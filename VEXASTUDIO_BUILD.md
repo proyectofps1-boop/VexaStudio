@@ -16,7 +16,9 @@ SCons 3.1.2, que mantienen compatibilidad con el sistema de compilación de esta
 versión antigua del motor. Como GitHub Actions ya no ofrece Python 2.7 en su
 imagen Windows, el workflow descarga el instalador oficial de Python y comprueba
 su SHA-256 antes de instalarlo. El compilador se selecciona desde la imagen
-`windows-2022` de GitHub Actions.
+`windows-2022` de GitHub Actions. Con el Developer Command Prompt activo, el
+`SConstruct` selecciona explícitamente los componentes MSVC de SCons para que
+la presencia de MinGW en `PATH` no cambie de compilador.
 
 Al finalizar una ejecución correcta, el artefacto se descarga desde la sección
 **Artifacts** del resumen del workflow. El nombre esperado del binario es
@@ -31,7 +33,7 @@ los archivos C++:
 ```bat
 python -m pip install pip==20.3.4 setuptools==44.1.1 wheel==0.34.2
 python -m pip install scons==3.1.2
-scons platform=windows target=release_debug tools=yes CC=cl CXX=cl LINK=link AR=lib verbose=yes progress=no
+scons platform=windows target=release_debug tools=yes verbose=yes progress=no
 ```
 
 La configuración CI fija las versiones principales del toolchain y valida que
