@@ -1,0 +1,8 @@
+; VexaStudio native tools smoke test
+config_version=3
+
+[application]
+config/name="VexaStudio Native Tools Smoke Test"
+
+[rendering]
+quality/driver/driver_name="GLES2"

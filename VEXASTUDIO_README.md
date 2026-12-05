@@ -1,0 +1,36 @@
+# VexaStudio
+
+VexaStudio es una edición de Godot 3.0.5 para Windows x64. La distribución
+portable no requiere instalador: descomprime el ZIP y ejecuta
+`VexaStudio.exe`.
+
+## Herramientas incluidas
+
+- `Terrain3D` genera una malla desde una textura de altura en escala de grises,
+  con tamaño, resolución, altura y colisión configurables. La edición de
+  alturas se realiza en la imagen fuente; todavía no incluye pinceles de
+  esculpido en el visor.
+- `Environment3D` aplica un ciclo día/noche, iluminación ambiental y niebla;
+  puede animar la hora y controlar una luz direccional asignada.
+- `PlayerInterface` muestra barras de vida y energía, munición y punto de mira;
+  sus valores se pueden actualizar desde GDScript o C++.
+- `PerformanceProfile` limita los FPS a 30, 60 o sin límite. No cambia la
+  calidad gráfica del proyecto.
+- `VexaDiagnostics` muestra FPS, memoria, objetos activos y objetos dibujados
+  durante la ejecución.
+
+El editor selecciona español cuando el idioma del sistema no coincide con otra
+traducción disponible. Las preferencias de idioma siguen siendo configurables.
+
+## Blender 3.0
+
+Para transferir escenas desde Blender 3.0, expórtalas como glTF 2.0 (`.glb` o
+`.gltf`) y ábrelas en el importador del editor. Godot 3.0.5 no importa archivos
+`.blend` directamente. La validación con una exportación real de Blender 3.0
+está pendiente.
+
+## Desarrollo
+
+La receta de compilación y los requisitos de Windows x64 están en
+[`VEXASTUDIO_BUILD.md`](VEXASTUDIO_BUILD.md). El proyecto de pruebas de las
+clases nativas está en `tests/vexastudio`.

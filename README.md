@@ -1,3 +1,16 @@
+# VexaStudio
+
+![VexaStudio logo](branding/VexaStudio.png)
+
+VexaStudio es una edición de Godot 3.0.5. Consulta
+[`VEXASTUDIO_README.md`](VEXASTUDIO_README.md) para las instrucciones
+portables y las herramientas propias; la receta de compilación está en
+[`VEXASTUDIO_BUILD.md`](VEXASTUDIO_BUILD.md).
+
+## Información del motor original
+
+El contenido siguiente es el README conservado de la base original de Godot.
+
 [![Godot Engine logo](/logo.png)](https://godotengine.org)
 
 ## Godot Engine

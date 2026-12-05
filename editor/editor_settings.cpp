@@ -271,7 +271,7 @@ void EditorSettings::_load_defaults(Ref<ConfigFile> p_extra_config) {
 		}
 
 		if (best == String()) {
-			best = "en";
+			best = "es";
 		}
 
 		_initial_set("interface/editor/editor_language", best);

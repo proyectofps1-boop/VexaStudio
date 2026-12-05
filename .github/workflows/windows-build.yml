@@ -47,23 +47,97 @@ jobs:
         with:
           arch: amd64
 
-      - name: Build Godot 3.0.5 editor
+      - name: Build VexaStudio editor
         shell: cmd
         run: scons platform=windows target=release_debug tools=yes verbose=yes progress=no
 
       - name: Verify executable
         shell: pwsh
         run: |
-          $executable = "bin/godot.windows.opt.tools.64.exe"
+          $executable = "bin/VexaStudio.windows.opt.tools.64.exe"
           if (-not (Test-Path -LiteralPath $executable -PathType Leaf)) {
             throw "Expected x64 editor executable was not produced: $executable"
           }
           Get-Item -LiteralPath $executable | Select-Object FullName, Length
 
-      - name: Upload Windows x64 editor
+      - name: Smoke-test VexaStudio tools
+        shell: pwsh
+        run: |
+          $executable = (Resolve-Path "bin/VexaStudio.windows.opt.tools.64.exe").Path
+          $project = (Resolve-Path "tests/vexastudio").Path
+          $output = & $executable --no-window --path $project --script res://smoke.gd 2>&1
+          $exitCode = $LASTEXITCODE
+          $output | ForEach-Object { Write-Output $_ }
+          if ($exitCode -ne 0) {
+            throw "VexaStudio native tools smoke test exited with code $exitCode"
+          }
+          $resultFile = Join-Path $project "smoke_result.txt"
+          if (-not (Test-Path -LiteralPath $resultFile) -or (Get-Content -LiteralPath $resultFile -Raw).Trim() -ne "VEXASTUDIO_SMOKE_OK") {
+            throw "VexaStudio native tools smoke test did not write a success result"
+          }
+
+      - name: Verify the editor opens a project
+        shell: pwsh
+        run: |
+          $executable = (Resolve-Path "bin/VexaStudio.windows.opt.tools.64.exe").Path
+          $project = (Resolve-Path "tests/vexastudio").Path
+          $output = & $executable --no-window --editor --path $project --quit 2>&1
+          $exitCode = $LASTEXITCODE
+          $output | ForEach-Object { Write-Output $_ }
+          if ($exitCode -ne 0) {
+            throw "Editor project-open smoke test exited with code $exitCode"
+          }
+
+      - name: Assemble portable ZIP
+        shell: pwsh
+        run: |
+          $package = Join-Path $env:RUNNER_TEMP "VexaStudioPortable"
+          $extracted = Join-Path $env:RUNNER_TEMP "VexaStudioPortableExtracted"
+          $archive = Join-Path $env:RUNNER_TEMP "VexaStudio-Windows-x64-Portable.zip"
+          New-Item -ItemType Directory -Path $package -Force | Out-Null
+          New-Item -ItemType Directory -Path (Join-Path $package "branding") -Force | Out-Null
+          Copy-Item -LiteralPath "bin/VexaStudio.windows.opt.tools.64.exe" -Destination (Join-Path $package "VexaStudio.exe")
+          Copy-Item -LiteralPath "VEXASTUDIO_README.md" -Destination (Join-Path $package "README.md")
+          Copy-Item -LiteralPath "branding/VexaStudio.png" -Destination (Join-Path $package "branding/VexaStudio.png")
+          Compress-Archive -Path (Join-Path $package "*") -DestinationPath $archive -CompressionLevel Optimal -Force
+          Expand-Archive -LiteralPath $archive -DestinationPath $extracted -Force
+          $portableProject = Join-Path $extracted "smoke_project"
+          Copy-Item -LiteralPath "tests/vexastudio" -Destination $portableProject -Recurse
+          Push-Location $extracted
+          try {
+            $portableOutput = & ".\VexaStudio.exe" --no-window --path $portableProject --script res://smoke.gd 2>&1
+            $portableExitCode = $LASTEXITCODE
+            $portableOutput | ForEach-Object { Write-Output $_ }
+            if ($portableExitCode -ne 0) {
+              throw "The extracted portable package failed its smoke test (exit code $portableExitCode)"
+            }
+            $portableResultFile = Join-Path $portableProject "smoke_result.txt"
+            if (-not (Test-Path -LiteralPath $portableResultFile) -or (Get-Content -LiteralPath $portableResultFile -Raw).Trim() -ne "VEXASTUDIO_SMOKE_OK") {
+              throw "The extracted portable package did not write a success result"
+            }
+          } finally {
+            Pop-Location
+          }
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $zip = [IO.Compression.ZipFile]::OpenRead($archive)
+          try {
+            $entries = $zip.Entries | ForEach-Object { $_.FullName }
+            foreach ($required in @("VexaStudio.exe", "README.md", "branding/VexaStudio.png")) {
+              if ($entries -notcontains $required) {
+                throw "Portable ZIP is missing required file: $required"
+              }
+            }
+          } finally {
+            $zip.Dispose()
+          }
+          Get-Item -LiteralPath $archive | Select-Object FullName, Length
+
+      - name: Upload portable Windows x64 package
         uses: actions/upload-artifact@v4
         with:
-          name: VexaStudio-Godot-3.0.5-Windows-x64
-          path: bin/godot.windows.opt.tools.64.exe
+          name: VexaStudio-Windows-x64-Portable
+          path: |
+            ${{ runner.temp }}/VexaStudio-Windows-x64-Portable.zip
+            bin/VexaStudio.windows.opt.tools.64.exe
           if-no-files-found: error
           retention-days: 14

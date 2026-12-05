@@ -1,5 +1,5 @@
-short_name = "godot"
-name = "Godot Engine"
+short_name = "vexastudio"
+name = "VexaStudio"
 major = 3
 minor = 0
 patch = 5
