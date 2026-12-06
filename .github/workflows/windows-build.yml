@@ -160,7 +160,7 @@ jobs:
           }
           $stdout = Join-Path $env:RUNNER_TEMP "vexastudio-smoke.stdout.log"
           $stderr = Join-Path $env:RUNNER_TEMP "vexastudio-smoke.stderr.log"
-          $arguments = @("--no-window", "--path", $project, "--script", "res://smoke.gd")
+          $arguments = @("--verbose", "--no-window", "--path", $project, "--script", "res://smoke.gd")
           $process = Start-Process -FilePath $executable -ArgumentList $arguments -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
           $resultFile = Join-Path $project "smoke_result.txt"
           $deadline = (Get-Date).AddMinutes(3)
@@ -175,6 +175,16 @@ jobs:
             Write-Output "Smoke process: PID=$($process.Id), exited=$($process.HasExited), window='$($process.MainWindowTitle)'"
             if (Test-Path -LiteralPath $stdout) { Get-Content -LiteralPath $stdout }
             if (Test-Path -LiteralPath $stderr) { Get-Content -LiteralPath $stderr }
+            Write-Output "Smoke project files:"
+            Get-ChildItem -LiteralPath $project -Force -Recurse -File -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName
+            $logDirectory = Join-Path $env:APPDATA "Godot"
+            if (Test-Path -LiteralPath $logDirectory) {
+              Write-Output "Godot user logs:"
+              Get-ChildItem -LiteralPath $logDirectory -Filter "*.log" -File -Recurse -ErrorAction SilentlyContinue | ForEach-Object {
+                Write-Output $_.FullName
+                Get-Content -LiteralPath $_.FullName -Tail 100
+              }
+            }
             if (-not $process.HasExited) {
               Stop-Process -Id $process.Id -Force
             }
@@ -228,7 +238,7 @@ jobs:
             $portableExecutable = Join-Path $extracted "VexaStudio.exe"
             $stdout = Join-Path $env:RUNNER_TEMP "vexastudio-portable.stdout.log"
             $stderr = Join-Path $env:RUNNER_TEMP "vexastudio-portable.stderr.log"
-            $arguments = @("--no-window", "--path", $portableProject, "--script", "res://smoke.gd")
+            $arguments = @("--verbose", "--no-window", "--path", $portableProject, "--script", "res://smoke.gd")
             $process = Start-Process -FilePath $portableExecutable -ArgumentList $arguments -WorkingDirectory $extracted -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
             $portableResultFile = Join-Path $portableProject "smoke_result.txt"
             $deadline = (Get-Date).AddMinutes(3)
@@ -243,6 +253,16 @@ jobs:
               Write-Output "Portable smoke process: PID=$($process.Id), exited=$($process.HasExited), window='$($process.MainWindowTitle)'"
               if (Test-Path -LiteralPath $stdout) { Get-Content -LiteralPath $stdout }
               if (Test-Path -LiteralPath $stderr) { Get-Content -LiteralPath $stderr }
+              Write-Output "Portable smoke project files:"
+              Get-ChildItem -LiteralPath $portableProject -Force -Recurse -File -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName
+              $logDirectory = Join-Path $env:APPDATA "Godot"
+              if (Test-Path -LiteralPath $logDirectory) {
+                Write-Output "Godot user logs:"
+                Get-ChildItem -LiteralPath $logDirectory -Filter "*.log" -File -Recurse -ErrorAction SilentlyContinue | ForEach-Object {
+                  Write-Output $_.FullName
+                  Get-Content -LiteralPath $_.FullName -Tail 100
+                }
+              }
               if (-not $process.HasExited) {
                 Stop-Process -Id $process.Id -Force
               }
