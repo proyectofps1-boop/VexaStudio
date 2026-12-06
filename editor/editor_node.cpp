@@ -2742,6 +2742,7 @@ void EditorNode::remove_editor_plugin(EditorPlugin *p_editor) {
 	p_editor->make_visible(false);
 	p_editor->clear();
 	singleton->editor_plugins_over->get_plugins_list().erase(p_editor);
+	singleton->editor_plugins_force_input_forwarding->get_plugins_list().erase(p_editor);
 	singleton->remove_child(p_editor);
 	singleton->editor_data.remove_editor_plugin(p_editor);
 }

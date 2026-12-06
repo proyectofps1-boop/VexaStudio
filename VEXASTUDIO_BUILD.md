@@ -25,14 +25,17 @@ la presencia de MinGW en `PATH` no cambie de compilador.
 El ZIP y el ejecutable se adjuntan en la sección **Artifacts** si el
 empaquetado llega a completarse; la subida se intenta incluso si falla una
 prueba, pero el job conserva el estado fallido. El ZIP contiene
-`VexaStudio.exe`, `README.md` y el recurso PNG de la marca. El nombre esperado
-del binario de compilación es `VexaStudio.windows.opt.tools.64.exe`.
+`VexaStudio.exe`, `README.md`, el recurso PNG de la marca y el complemento
+`addons/vexastudio_terrain` para usar el pincel Terrain3D en proyectos. El
+nombre esperado del binario de compilación es
+`VexaStudio.windows.opt.tools.64.exe`.
 
 El job ejecuta `tests/vexastudio/smoke.gd` sin ventana para comprobar las
-clases nativas, la generación de terreno y la persistencia de escenas.
-Después de crear el ZIP, repite esa validación con el ejecutable desde la
-carpeta extraída. También descarga Blender 3.0.1 con verificación SHA-256,
-exporta una escena de prueba a GLB y confirma su importación en el editor.
+clases nativas, la generación y esculpido de terreno, los cambios de malla y
+la persistencia de escenas. También carga los complementos de prueba en el
+editor y comprueba la importación GLB exportada con Blender 3.0.1. Después de
+crear el ZIP, repite el smoke sin ventana con el ejecutable desde la carpeta
+extraída y verifica que el paquete incluya los archivos requeridos.
 
 La compilación local requiere Python 2.7.18, las versiones de SCons indicadas
 arriba y el entorno de compilación x64 de Visual Studio 2022. Desde ese entorno

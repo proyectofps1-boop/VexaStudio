@@ -211,9 +211,11 @@ jobs:
           $archive = Join-Path $env:RUNNER_TEMP "VexaStudio-Windows-x64-Portable.zip"
           New-Item -ItemType Directory -Path $package -Force | Out-Null
           New-Item -ItemType Directory -Path (Join-Path $package "branding") -Force | Out-Null
+          New-Item -ItemType Directory -Path (Join-Path $package "addons") -Force | Out-Null
           Copy-Item -LiteralPath "bin/VexaStudio.windows.opt.tools.64.exe" -Destination (Join-Path $package "VexaStudio.exe")
           Copy-Item -LiteralPath "VEXASTUDIO_README.md" -Destination (Join-Path $package "README.md")
           Copy-Item -LiteralPath "branding/VexaStudio.png" -Destination (Join-Path $package "branding/VexaStudio.png")
+          Copy-Item -LiteralPath "tests/vexastudio/addons/vexastudio_terrain" -Destination (Join-Path $package "addons/vexastudio_terrain") -Recurse
           Compress-Archive -Path (Join-Path $package "*") -DestinationPath $archive -CompressionLevel Optimal -Force
           Expand-Archive -LiteralPath $archive -DestinationPath $extracted -Force
           $portableProject = Join-Path $extracted "smoke_project"
@@ -271,7 +273,7 @@ jobs:
           $zip = [IO.Compression.ZipFile]::OpenRead($archive)
           try {
             $entries = $zip.Entries | ForEach-Object { $_.FullName }
-            foreach ($required in @("VexaStudio.exe", "README.md", "branding/VexaStudio.png")) {
+            foreach ($required in @("VexaStudio.exe", "README.md", "branding/VexaStudio.png", "addons/vexastudio_terrain/plugin.cfg", "addons/vexastudio_terrain/plugin.gd")) {
               if ($entries -notcontains $required) {
                 throw "Portable ZIP is missing required file: $required"
               }

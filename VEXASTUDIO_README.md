@@ -7,9 +7,14 @@ portable no requiere instalador: descomprime el ZIP y ejecuta
 ## Herramientas incluidas
 
 - `Terrain3D` genera una malla desde una textura de altura en escala de grises,
-  con tamaño, resolución, altura y colisión configurables. La edición de
-  alturas se realiza en la imagen fuente; todavía no incluye pinceles de
-  esculpido en el visor.
+  con tamaño, resolución, altura y colisión configurables. El complemento
+  `addons/vexastudio_terrain` añade un pincel de un clic para elevar o bajar el
+  terreno, con radio y fuerza configurables y deshacer/rehacer. Copia esa
+  carpeta a `addons/` de tu proyecto y actívala en **Proyecto > Ajustes del
+  proyecto > Plugins**. El pincel requiere una textura de altura legible; aún
+  no ofrece trazos continuos ni una vista previa del radio. Los cambios se
+  guardan en una nueva textura embebida en la escena; el archivo de imagen
+  original no se sobrescribe.
 - `Environment3D` aplica un ciclo día/noche, iluminación ambiental y niebla;
   puede animar la hora y controlar una luz direccional asignada.
 - `PlayerInterface` muestra barras de vida y energía, munición y punto de mira;
@@ -37,4 +42,5 @@ materiales, modificadores ni escenas de Blender.
 
 La receta de compilación y los requisitos de Windows x64 están en
 [`VEXASTUDIO_BUILD.md`](VEXASTUDIO_BUILD.md). El proyecto de pruebas de las
-clases nativas está en `tests/vexastudio`.
+clases nativas está en `tests/vexastudio`. El ZIP portable incluye el
+complemento Terrain3D en `addons/vexastudio_terrain`.

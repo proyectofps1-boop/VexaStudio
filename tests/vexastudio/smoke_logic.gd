@@ -52,6 +52,39 @@ func run(root):
 		maximum_height = max(maximum_height, vertex.y)
 	if maximum_height < 9.9:
 		return _fail("Terrain mesh did not apply heightmap values")
+	var initial_center_height = heightmap.get_data().get_pixel(1, 1).r
+	var center_region = Rect2(1, 1, 1, 1)
+	var original_center_patch = heightmap.get_data().get_rect(center_region)
+	if not terrain.sculpt_height_at(Vector3(0, 0, 0), 8, 5):
+		return _fail("Terrain height brush did not modify the heightmap")
+	var sculpted_center_height = terrain.get_heightmap().get_data().get_pixel(1, 1).r
+	var sculpted_center_patch = terrain.get_heightmap().get_data().get_rect(center_region)
+	if sculpted_center_height <= initial_center_height:
+		return _fail("Terrain height brush did not raise the sampled height")
+	if heightmap.get_data().get_pixel(1, 1).r != initial_center_height:
+		return _fail("Terrain height brush modified the shared source heightmap")
+	var sculpted_vertices = terrain.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var mesh_height_changed = false
+	for i in range(terrain_vertices.size()):
+		if abs(sculpted_vertices[i].y - terrain_vertices[i].y) > 0.001:
+			mesh_height_changed = true
+			break
+	if not mesh_height_changed:
+		return _fail("Terrain mesh did not update after sculpting")
+	if not terrain.set_heightmap_region(original_center_patch, Vector2(1, 1)):
+		return _fail("Terrain brush undo did not restore the heightmap region")
+	if terrain.get_heightmap().get_data().get_pixel(1, 1).r != initial_center_height:
+		return _fail("Terrain brush undo did not restore the original height")
+	if not terrain.set_heightmap_region(sculpted_center_patch, Vector2(1, 1)):
+		return _fail("Terrain brush redo did not restore the sculpted region")
+	if terrain.get_heightmap().get_data().get_pixel(1, 1).r != sculpted_center_height:
+		return _fail("Terrain brush redo did not restore the sculpted height")
+	if not terrain.sculpt_height_at(Vector3(0, 0, 0), 8, -1000):
+		return _fail("Terrain height brush did not lower the heightmap")
+	if terrain.get_heightmap().get_data().get_pixel(1, 1).r > 0.001:
+		return _fail("Terrain height brush did not clamp the heightmap lower bound")
+	if terrain.sculpt_height_at(Vector3(0, 0, 0), 8, -1000):
+		return _fail("Terrain height brush changed pixels below the heightmap lower bound")
 	var terrain_collision = terrain.get_node("TerrainCollision/CollisionShape")
 	if terrain_collision.shape == null or terrain_collision.disabled:
 		return _fail("Terrain collision shape was not generated")
@@ -126,6 +159,9 @@ func run(root):
 	var saved_terrain = Terrain3D.new()
 	saved_terrain.name = "SavedTerrain"
 	saved_terrain.resolution = 8
+	saved_terrain.heightmap = heightmap
+	if not saved_terrain.sculpt_height_at(Vector3(0, 0, 0), 8, 3):
+		return _fail("Could not sculpt the terrain saved in the smoke scene")
 	saved_scene_root.add_child(saved_terrain)
 	saved_terrain.owner = saved_scene_root
 	var saved_environment = Environment3D.new()
@@ -164,6 +200,9 @@ func run(root):
 		return _fail("Could not instantiate the saved scene")
 	if reopened_instance.get_node("SavedTerrain").resolution != 8:
 		return _fail("Saved Terrain3D settings did not survive scene reload")
+	var reopened_heightmap = reopened_instance.get_node("SavedTerrain").get_heightmap()
+	if reopened_heightmap == null or reopened_heightmap.get_data().get_pixel(1, 1).r <= initial_center_height:
+		return _fail("Terrain brush changes did not survive scene save and reload")
 	if reopened_instance.get_node("SavedEnvironment").time_of_day != 18.0:
 		return _fail("Saved Environment3D settings did not survive scene reload")
 	if reopened_instance.get_node("HUD/SavedPlayerInterface").health != 42:

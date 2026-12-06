@@ -5,7 +5,7 @@ config_version=3
 config/name="VexaStudio Native Tools Smoke Test"
 
 [editor_plugins]
-enabled=PoolStringArray( "vexastudio_import_smoke" )
+enabled=PoolStringArray( "vexastudio_import_smoke", "vexastudio_terrain" )
 
 [rendering]
 quality/driver/driver_name="GLES2"

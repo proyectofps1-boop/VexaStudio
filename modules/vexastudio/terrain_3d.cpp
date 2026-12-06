@@ -2,10 +2,11 @@
 #include "terrain_3d.h"
 
 #include "core/math/math_defs.h"
+#include "core/math/math_funcs.h"
+#include "core/image.h"
 #include "scene/3d/collision_shape.h"
 #include "scene/3d/physics_body.h"
 #include "scene/resources/concave_polygon_shape.h"
-#include "core/image.h"
 #include "scene/resources/surface_tool.h"
 
 void Terrain3D::set_heightmap(const Ref<Texture> &p_heightmap) {
@@ -52,6 +53,129 @@ void Terrain3D::set_collision_enabled(bool p_enabled) {
 
 bool Terrain3D::is_collision_enabled() const {
 	return collision_enabled;
+}
+
+void Terrain3D::_set_heightmap_image(const Ref<Image> &p_image) {
+	uint32_t texture_flags = Texture::FLAG_FILTER;
+	ImageTexture *image_texture = Object::cast_to<ImageTexture>(heightmap.ptr());
+	if (image_texture) {
+		texture_flags = image_texture->get_flags();
+	}
+	Ref<ImageTexture> edited_heightmap;
+	edited_heightmap.instance();
+	edited_heightmap->create_from_image(p_image, texture_flags);
+	heightmap = edited_heightmap;
+}
+
+bool Terrain3D::sculpt_height_at(const Vector3 &p_local_position, float p_radius, float p_strength) {
+	if (!heightmap.is_valid()) {
+		ERR_PRINT("Terrain3D cannot sculpt without a readable heightmap.");
+		return false;
+	}
+	if (p_radius <= 0.0 || p_strength == 0.0 || height_scale <= 0.0) {
+		ERR_PRINT("Terrain3D sculpting requires a positive radius and height scale, and a non-zero strength.");
+		return false;
+	}
+
+	Ref<Image> image = heightmap->get_data();
+	if (image.is_null() || image->empty()) {
+		ERR_PRINT("Terrain3D received a heightmap without readable image data.");
+		return false;
+	}
+	if (image->is_compressed() && image->decompress() != OK) {
+		ERR_PRINT("Terrain3D could not decompress the assigned heightmap.");
+		return false;
+	}
+
+	const int image_width = image->get_width();
+	const int image_height = image->get_height();
+	if (image_width < 1 || image_height < 1) {
+		ERR_PRINT("Terrain3D cannot sculpt an empty heightmap.");
+		return false;
+	}
+
+	const float center_x = (p_local_position.x / terrain_size.x + 0.5) * (image_width - 1);
+	const float center_y = (p_local_position.z / terrain_size.y + 0.5) * (image_height - 1);
+	const float radius_x = p_radius / terrain_size.x * (image_width - 1);
+	const float radius_y = p_radius / terrain_size.y * (image_height - 1);
+	const int start_x = MAX(0, (int)Math::floor(center_x - radius_x));
+	const int end_x = MIN(image_width - 1, (int)Math::ceil(center_x + radius_x));
+	const int start_y = MAX(0, (int)Math::floor(center_y - radius_y));
+	const int end_y = MIN(image_height - 1, (int)Math::ceil(center_y + radius_y));
+
+	int changed_pixels = 0;
+	image->lock();
+	for (int y = start_y; y <= end_y; y++) {
+		const float local_z = ((float)y / MAX(1, image_height - 1) - 0.5) * terrain_size.y;
+		const float distance_z = local_z - p_local_position.z;
+		for (int x = start_x; x <= end_x; x++) {
+			const float local_x = ((float)x / MAX(1, image_width - 1) - 0.5) * terrain_size.x;
+			const float distance_x = local_x - p_local_position.x;
+			const float distance = Math::sqrt(distance_x * distance_x + distance_z * distance_z);
+			if (distance >= p_radius) {
+				continue;
+			}
+
+			const float normalized_distance = distance / p_radius;
+			const float falloff = 1.0 - normalized_distance * normalized_distance * (3.0 - 2.0 * normalized_distance);
+			Color pixel = image->get_pixel(x, y);
+			const float new_height = CLAMP(pixel.r + p_strength * falloff / height_scale, 0.0, 1.0);
+			if (!Math::is_equal_approx(pixel.r, new_height)) {
+				pixel.r = new_height;
+				image->set_pixel(x, y, pixel);
+				changed_pixels++;
+			}
+		}
+	}
+	image->unlock();
+
+	if (changed_pixels == 0) {
+		return false;
+	}
+
+	_set_heightmap_image(image);
+	_rebuild();
+	return true;
+}
+
+bool Terrain3D::set_heightmap_region(const Ref<Image> &p_image, const Vector2 &p_position) {
+	if (!heightmap.is_valid() || p_image.is_null() || p_image->empty()) {
+		ERR_PRINT("Terrain3D cannot restore an empty heightmap region.");
+		return false;
+	}
+	Ref<Image> region = p_image;
+	if (region->is_compressed() && region->decompress() != OK) {
+		ERR_PRINT("Terrain3D could not decompress the heightmap region.");
+		return false;
+	}
+	Ref<Image> image = heightmap->get_data();
+	if (image.is_null() || image->empty()) {
+		ERR_PRINT("Terrain3D received a heightmap without readable image data.");
+		return false;
+	}
+	if (image->is_compressed() && image->decompress() != OK) {
+		ERR_PRINT("Terrain3D could not decompress the assigned heightmap.");
+		return false;
+	}
+	if (image->get_format() != region->get_format()) {
+		ERR_PRINT("Terrain3D heightmap region format does not match the heightmap.");
+		return false;
+	}
+
+	const int start_x = (int)p_position.x;
+	const int start_y = (int)p_position.y;
+	if (!Math::is_equal_approx(p_position.x, start_x) || !Math::is_equal_approx(p_position.y, start_y) ||
+			start_x < 0 || start_y < 0 ||
+			start_x + region->get_width() > image->get_width() ||
+			start_y + region->get_height() > image->get_height()) {
+		ERR_PRINT("Terrain3D heightmap region is outside the image bounds.");
+		return false;
+	}
+
+	image->blit_rect(region, Rect2(Vector2(), region->get_size()), p_position);
+	_set_heightmap_image(image);
+	_rebuild();
+	return true;
 }
 
 void Terrain3D::rebuild() {
@@ -154,6 +278,8 @@ void Terrain3D::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("get_resolution"), &Terrain3D::get_resolution);
 	ClassDB::bind_method(D_METHOD("set_collision_enabled", "enabled"), &Terrain3D::set_collision_enabled);
 	ClassDB::bind_method(D_METHOD("is_collision_enabled"), &Terrain3D::is_collision_enabled);
+	ClassDB::bind_method(D_METHOD("sculpt_height_at", "local_position", "radius", "strength"), &Terrain3D::sculpt_height_at);
+	ClassDB::bind_method(D_METHOD("set_heightmap_region", "image", "position"), &Terrain3D::set_heightmap_region);
 	ClassDB::bind_method(D_METHOD("rebuild"), &Terrain3D::rebuild);
 
 	ADD_PROPERTY(PropertyInfo(Variant::OBJECT, "heightmap", PROPERTY_HINT_RESOURCE_TYPE, "Texture"), "set_heightmap", "get_heightmap");

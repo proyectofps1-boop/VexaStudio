@@ -2,6 +2,7 @@
 #ifndef VEXASTUDIO_TERRAIN_3D_H
 #define VEXASTUDIO_TERRAIN_3D_H
 
+#include "core/image.h"
 #include "scene/3d/mesh_instance.h"
 #include "scene/resources/texture.h"
 
@@ -19,6 +20,7 @@ class Terrain3D : public MeshInstance {
 	bool collision_enabled;
 	CollisionShape *collision_shape;
 
+	void _set_heightmap_image(const Ref<Image> &p_image);
 	void _rebuild();
 
 protected:
@@ -41,6 +43,8 @@ public:
 	void set_collision_enabled(bool p_enabled);
 	bool is_collision_enabled() const;
 
+	bool sculpt_height_at(const Vector3 &p_local_position, float p_radius, float p_strength);
+	bool set_heightmap_region(const Ref<Image> &p_image, const Vector2 &p_position);
 	void rebuild();
 
 	Terrain3D();
