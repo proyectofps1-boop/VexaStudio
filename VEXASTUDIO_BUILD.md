@@ -4,7 +4,8 @@ El proyecto conserva la base de código y las licencias originales de Godot
 3.0.5. VexaStudio mantiene esa versión del motor y añade compatibilidad de
 compilación con MSVC moderno. La fuente del logotipo se conserva en
 `branding/VexaStudio-original.webp`; las versiones PNG e ICO se generan desde
-esa misma imagen para su uso en el splash y los iconos.
+esa misma imagen para su uso en el splash, los iconos y la ventana **Acerca
+de** del editor.
 
 ## Compilación de Windows x64
 

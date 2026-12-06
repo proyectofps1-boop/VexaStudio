@@ -7,6 +7,24 @@ import os
 from compat import encode_utf8, byte_to_str, open_utf8, escape_string
 
 
+def make_vexastudio_logo(target, source, env):
+
+    src = source[0].srcnode().abspath
+    dst = target[0].srcnode().abspath
+    f = open(src, "rb")
+    g = open(dst, "w")
+    buf = f.read()
+
+    g.write("/* THIS FILE IS GENERATED DO NOT EDIT */\n")
+    g.write("#ifndef VEXASTUDIO_LOGO_H\n")
+    g.write("#define VEXASTUDIO_LOGO_H\n")
+    g.write("static const unsigned char vexastudio_logo_png[] = {\n")
+    for i in range(len(buf)):
+        g.write(byte_to_str(buf[i]) + ",\n")
+    g.write("};\n")
+    g.write("#endif")
+
+
 def make_certs_header(target, source, env):
 
     src = source[0].srcnode().abspath
@@ -401,6 +419,9 @@ def _make_doc_data_class_path(to_path):
 
 
 if env['tools']:
+    env.Depends("#editor/vexastudio_logo.gen.h", "#branding/VexaStudio.png")
+    env.CommandNoCache("#editor/vexastudio_logo.gen.h", "#branding/VexaStudio.png", make_vexastudio_logo)
+
     # Register exporters
     reg_exporters_inc = '#include "register_exporters.h"\n'
     reg_exporters = 'void register_exporters() {\n'

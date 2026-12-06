@@ -35,6 +35,7 @@
 #include "editor_icons.gen.h"
 #include "editor_scale.h"
 #include "editor_settings.h"
+#include "vexastudio_logo.gen.h"
 #include "modules/svg/image_loader_svg.h"
 #include "time.h"
 
@@ -210,6 +211,14 @@ void editor_register_and_generate_icons(Ref<Theme> p_theme, bool p_dark_theme = 
 			Ref<ImageTexture> icon = editor_generate_icon(i, !is_exception);
 			p_theme->set_icon(editor_icons_names[i], "EditorIcons", icon);
 		}
+
+	if (!p_only_thumbs) {
+		Ref<Image> logo_image = memnew(Image(vexastudio_logo_png, sizeof(vexastudio_logo_png)));
+		logo_image->resize(384, 256, Image::INTERPOLATE_CUBIC);
+		Ref<ImageTexture> logo_texture = memnew(ImageTexture);
+		logo_texture->create_from_image(logo_image);
+		p_theme->set_icon("Logo", "EditorIcons", logo_texture);
+	}
 
 	// generate thumb files with the given thumb size
 	bool force_filter = !(p_thumb_size == 64 && p_thumb_size == 32); // we don't need filter with original resolution

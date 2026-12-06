@@ -29,6 +29,7 @@ El editor selecciona español cuando el idioma del sistema no coincide con otra
 traducción disponible. Las preferencias de idioma siguen siendo configurables.
 La traducción del catálogo está en español; se conservan nombres de API,
 términos técnicos y algunas etiquetas que coinciden en ambos idiomas.
+El logotipo oficial de VexaStudio también aparece en la ventana **Acerca de**.
 
 ## Blender 3.0
 
