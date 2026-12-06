@@ -22,7 +22,8 @@ portable no requiere instalador: descomprime el ZIP y ejecuta
 
 El editor selecciona español cuando el idioma del sistema no coincide con otra
 traducción disponible. Las preferencias de idioma siguen siendo configurables.
-La traducción del catálogo del editor es parcial.
+La traducción del catálogo está en español; se conservan nombres de API,
+términos técnicos y algunas etiquetas que coinciden en ambos idiomas.
 
 ## Blender 3.0
 

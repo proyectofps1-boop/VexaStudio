@@ -132,6 +132,14 @@ jobs:
             if ($process.HasExited -and $process.ExitCode -ne 0) {
               throw "VexaStudio editor exited with code $($process.ExitCode) after importing the fixture"
             }
+            $importOutput = @()
+            if (Test-Path -LiteralPath $stdout) { $importOutput += Get-Content -LiteralPath $stdout }
+            if (Test-Path -LiteralPath $stderr) { $importOutput += Get-Content -LiteralPath $stderr }
+            $importErrors = $importOutput | Where-Object { $_ -match '^(ERROR|SCRIPT ERROR):' }
+            if ($importErrors) {
+              $importErrors | Write-Output
+              throw "Godot reported errors while importing the Blender fixture"
+            }
             Write-Output "Blender GLB import result verified; the editor is stopped by the test cleanup."
           } finally {
             if (-not $process.HasExited) {
@@ -162,11 +170,11 @@ jobs:
             }
             Start-Sleep -Seconds 2
           }
-          if (Test-Path -LiteralPath $stdout) { Get-Content -LiteralPath $stdout }
-          if (Test-Path -LiteralPath $stderr) { Get-Content -LiteralPath $stderr }
           if (-not (Test-Path -LiteralPath $resultFile -PathType Leaf)) {
             $process.Refresh()
             Write-Output "Smoke process: PID=$($process.Id), exited=$($process.HasExited), window='$($process.MainWindowTitle)'"
+            if (Test-Path -LiteralPath $stdout) { Get-Content -LiteralPath $stdout }
+            if (Test-Path -LiteralPath $stderr) { Get-Content -LiteralPath $stderr }
             if (-not $process.HasExited) {
               Stop-Process -Id $process.Id -Force
             }
@@ -183,6 +191,14 @@ jobs:
           }
           if ($process.ExitCode -ne 0) {
             throw "VexaStudio native tools smoke test exited with code $($process.ExitCode)"
+          }
+          $smokeOutput = @()
+          if (Test-Path -LiteralPath $stdout) { $smokeOutput += Get-Content -LiteralPath $stdout }
+          if (Test-Path -LiteralPath $stderr) { $smokeOutput += Get-Content -LiteralPath $stderr }
+          $smokeErrors = $smokeOutput | Where-Object { $_ -match '^(ERROR|SCRIPT ERROR):' }
+          if ($smokeErrors) {
+            $smokeErrors | Write-Output
+            throw "Godot reported errors during the native tools smoke test"
           }
 
       - name: Assemble portable ZIP
@@ -220,11 +236,11 @@ jobs:
               }
               Start-Sleep -Seconds 2
             }
-            if (Test-Path -LiteralPath $stdout) { Get-Content -LiteralPath $stdout }
-            if (Test-Path -LiteralPath $stderr) { Get-Content -LiteralPath $stderr }
             if (-not (Test-Path -LiteralPath $portableResultFile -PathType Leaf)) {
               $process.Refresh()
               Write-Output "Portable smoke process: PID=$($process.Id), exited=$($process.HasExited), window='$($process.MainWindowTitle)'"
+              if (Test-Path -LiteralPath $stdout) { Get-Content -LiteralPath $stdout }
+              if (Test-Path -LiteralPath $stderr) { Get-Content -LiteralPath $stderr }
               if (-not $process.HasExited) {
                 Stop-Process -Id $process.Id -Force
               }
@@ -239,6 +255,14 @@ jobs:
             }
             if ($process.ExitCode -ne 0) {
               throw "The extracted portable package exited with code $($process.ExitCode)"
+            }
+            $portableOutput = @()
+            if (Test-Path -LiteralPath $stdout) { $portableOutput += Get-Content -LiteralPath $stdout }
+            if (Test-Path -LiteralPath $stderr) { $portableOutput += Get-Content -LiteralPath $stderr }
+            $portableErrors = $portableOutput | Where-Object { $_ -match '^(ERROR|SCRIPT ERROR):' }
+            if ($portableErrors) {
+              $portableErrors | Write-Output
+              throw "Godot reported errors during the portable smoke test"
             }
           } finally {
             Pop-Location
