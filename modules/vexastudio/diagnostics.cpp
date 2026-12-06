@@ -45,7 +45,6 @@ void VexaDiagnostics::_update_metrics() {
 }
 
 void VexaDiagnostics::_notification(int p_what) {
-	Control::_notification(p_what);
 	if (p_what == NOTIFICATION_PROCESS && enabled) {
 		time_since_update += get_process_delta_time();
 		if (time_since_update >= update_interval) {

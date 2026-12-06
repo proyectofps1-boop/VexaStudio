@@ -18,6 +18,8 @@ func run(root):
 
 	var scene = Spatial.new()
 	root.add_child(scene)
+	var canvas_layer = CanvasLayer.new()
+	scene.add_child(canvas_layer)
 
 	var image = Image.new()
 	image.create(4, 4, false, Image.FORMAT_RGBA8)
@@ -75,9 +77,22 @@ func run(root):
 	interface.max_stamina = 120
 	interface.stamina = 60
 	interface.ammunition = 12
-	scene.add_child(interface)
+	canvas_layer.add_child(interface)
 	if interface.health != 75 or interface.stamina != 60 or interface.ammunition != 12:
 		return _fail("PlayerInterface did not retain updated player values")
+	if interface.get_node("HealthLabel").text != "Vida: 75 / 150":
+		return _fail("PlayerInterface did not update the health display")
+	if interface.get_node("StaminaLabel").text != "Energia: 60 / 120":
+		return _fail("PlayerInterface did not update the stamina display")
+	var ammunition_text = interface.get_node("AmmunitionLabel").text
+	if ammunition_text.find("Munici") != 0 or ammunition_text.find("12") < 0:
+		return _fail("PlayerInterface did not update the ammunition display: " + ammunition_text)
+	interface.health = 200
+	interface.stamina = -1
+	if interface.health != 150 or interface.stamina != 0:
+		return _fail("PlayerInterface did not clamp health and stamina to valid ranges")
+	interface.health = 75
+	interface.stamina = 60
 
 	var original_target_fps = Engine.get_target_fps()
 	var performance_profile = PerformanceProfile.new()
@@ -94,12 +109,16 @@ func run(root):
 
 	var diagnostics = VexaDiagnostics.new()
 	diagnostics.enabled = true
-	scene.add_child(diagnostics)
+	canvas_layer.add_child(diagnostics)
 	if not diagnostics.visible:
 		return _fail("Diagnostics overlay did not become visible")
 
 	var saved_scene_root = Node.new()
 	saved_scene_root.name = "VexaStudioSmokeScene"
+	var saved_canvas_layer = CanvasLayer.new()
+	saved_canvas_layer.name = "HUD"
+	saved_scene_root.add_child(saved_canvas_layer)
+	saved_canvas_layer.owner = saved_scene_root
 	var saved_child = Spatial.new()
 	saved_child.name = "SavedNode"
 	saved_scene_root.add_child(saved_child)
@@ -117,7 +136,7 @@ func run(root):
 	var saved_interface = PlayerInterface.new()
 	saved_interface.name = "SavedPlayerInterface"
 	saved_interface.health = 42
-	saved_scene_root.add_child(saved_interface)
+	saved_canvas_layer.add_child(saved_interface)
 	saved_interface.owner = saved_scene_root
 	var saved_profile = PerformanceProfile.new()
 	saved_profile.name = "SavedPerformanceProfile"
@@ -126,7 +145,7 @@ func run(root):
 	saved_profile.owner = saved_scene_root
 	var saved_diagnostics = VexaDiagnostics.new()
 	saved_diagnostics.name = "SavedDiagnostics"
-	saved_scene_root.add_child(saved_diagnostics)
+	saved_canvas_layer.add_child(saved_diagnostics)
 	saved_diagnostics.owner = saved_scene_root
 	var packed_scene = PackedScene.new()
 	if packed_scene.pack(saved_scene_root) != OK:
@@ -147,11 +166,11 @@ func run(root):
 		return _fail("Saved Terrain3D settings did not survive scene reload")
 	if reopened_instance.get_node("SavedEnvironment").time_of_day != 18.0:
 		return _fail("Saved Environment3D settings did not survive scene reload")
-	if reopened_instance.get_node("SavedPlayerInterface").health != 42:
+	if reopened_instance.get_node("HUD/SavedPlayerInterface").health != 42:
 		return _fail("Saved PlayerInterface settings did not survive scene reload")
 	if reopened_instance.get_node("SavedPerformanceProfile").profile != PerformanceProfile.PROFILE_POWER_SAVING:
 		return _fail("Saved performance profile did not survive scene reload")
-	if reopened_instance.get_node("SavedDiagnostics").enabled:
+	if reopened_instance.get_node("HUD/SavedDiagnostics").enabled:
 		return _fail("Saved diagnostics settings did not survive scene reload")
 	reopened_instance.free()
 	saved_scene_root.free()

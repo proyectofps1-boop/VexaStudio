@@ -22,15 +22,15 @@ portable no requiere instalador: descomprime el ZIP y ejecuta
 
 El editor selecciona español cuando el idioma del sistema no coincide con otra
 traducción disponible. Las preferencias de idioma siguen siendo configurables.
-La traducción del catálogo del editor es parcial y todavía conserva 135
-mensajes en inglés.
+La traducción del catálogo del editor es parcial.
 
 ## Blender 3.0
 
 Para transferir escenas desde Blender 3.0, expórtalas como glTF 2.0 (`.glb` o
-`.gltf`) y ábrelas en el importador del editor. Godot 3.0.5 no importa archivos
-`.blend` directamente. La validación con una exportación real de Blender 3.0
-está pendiente.
+`.gltf`) y ábrelas en el importador del editor. La prueba de CI exportó una
+escena de prueba con Blender 3.0.1 e importó el GLB como escena en Godot 3.0.5.
+Godot no importa archivos `.blend` directamente; esa prueba no valida todos los
+materiales, modificadores ni escenas de Blender.
 
 ## Desarrollo
 

@@ -102,7 +102,6 @@ void Environment3D::_update_environment() {
 }
 
 void Environment3D::_notification(int p_what) {
-	WorldEnvironment::_notification(p_what);
 	if (p_what == NOTIFICATION_ENTER_TREE) {
 		set_process(animate_time && !Engine::get_singleton()->is_editor_hint());
 		_update_environment();

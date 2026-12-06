@@ -138,7 +138,6 @@ void Terrain3D::_rebuild() {
 }
 
 void Terrain3D::_notification(int p_what) {
-	MeshInstance::_notification(p_what);
 	if (p_what == NOTIFICATION_ENTER_TREE) {
 		_rebuild();
 	}

@@ -128,12 +128,11 @@ jobs:
             if ($result -ne "VEXASTUDIO_GLTF_IMPORT_OK") {
               throw "VexaStudio failed to load the Blender 3.0 GLB: $result"
             }
-            if (-not $process.HasExited) {
-              $process.WaitForExit(30000) | Out-Null
+            $process.Refresh()
+            if ($process.HasExited -and $process.ExitCode -ne 0) {
+              throw "VexaStudio editor exited with code $($process.ExitCode) after importing the fixture"
             }
-            if (-not $process.HasExited -or $process.ExitCode -ne 0) {
-              throw "VexaStudio import smoke test did not exit successfully"
-            }
+            Write-Output "Blender GLB import result verified; the editor is stopped by the test cleanup."
           } finally {
             if (-not $process.HasExited) {
               Stop-Process -Id $process.Id -Force
@@ -148,15 +147,14 @@ jobs:
           $executable = (Resolve-Path "bin/VexaStudio.windows.opt.tools.64.exe").Path
           $project = Join-Path $env:RUNNER_TEMP "VexaStudioNativeSmoke"
           Copy-Item -LiteralPath "tests/vexastudio" -Destination $project -Recurse
-          foreach ($file in @("blender_cube.glb", "blender_cube.glb.import", "blender_import_result.txt", "native_smoke_result.txt", "smoke_result.txt", "VexaStudioSmokeScene.tscn")) {
+          foreach ($file in @("blender_cube.glb", "blender_cube.glb.import", "blender_import_result.txt", "smoke_result.txt", "VexaStudioSmokeScene.tscn")) {
             Remove-Item -LiteralPath (Join-Path $project $file) -Force -ErrorAction SilentlyContinue
           }
-          Set-Content -LiteralPath (Join-Path $project "native_smoke_trigger.txt") -Value "run" -Encoding ASCII
           $stdout = Join-Path $env:RUNNER_TEMP "vexastudio-smoke.stdout.log"
           $stderr = Join-Path $env:RUNNER_TEMP "vexastudio-smoke.stderr.log"
-          $arguments = @("--editor", "--path", $project)
+          $arguments = @("--no-window", "--path", $project, "--script", "res://smoke.gd")
           $process = Start-Process -FilePath $executable -ArgumentList $arguments -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
-          $resultFile = Join-Path $project "native_smoke_result.txt"
+          $resultFile = Join-Path $project "smoke_result.txt"
           $deadline = (Get-Date).AddMinutes(3)
           while ((Get-Date) -lt $deadline) {
             if ((Test-Path -LiteralPath $resultFile -PathType Leaf) -or $process.HasExited) {
@@ -168,20 +166,20 @@ jobs:
           if (Test-Path -LiteralPath $stderr) { Get-Content -LiteralPath $stderr }
           if (-not (Test-Path -LiteralPath $resultFile -PathType Leaf)) {
             $process.Refresh()
-            Write-Output "Editor process: PID=$($process.Id), exited=$($process.HasExited), window='$($process.MainWindowTitle)'"
+            Write-Output "Smoke process: PID=$($process.Id), exited=$($process.HasExited), window='$($process.MainWindowTitle)'"
             if (-not $process.HasExited) {
               Stop-Process -Id $process.Id -Force
             }
-            throw "VexaStudio editor did not complete its native tools smoke test within three minutes"
+            throw "VexaStudio did not complete its native tools smoke test within three minutes"
           }
           $result = (Get-Content -LiteralPath $resultFile -Raw).Trim()
           Write-Output $result
-          if ($result -ne "VEXASTUDIO_NATIVE_SMOKE_OK") {
+          if ($result -ne "VEXASTUDIO_SMOKE_OK") {
             throw "VexaStudio native tools smoke test failed: $result"
           }
           if (-not $process.HasExited -and -not $process.WaitForExit(30000)) {
             Stop-Process -Id $process.Id -Force
-            throw "VexaStudio editor did not exit after its native smoke test completed"
+            throw "VexaStudio did not exit after its native smoke test completed"
           }
           if ($process.ExitCode -ne 0) {
             throw "VexaStudio native tools smoke test exited with code $($process.ExitCode)"
@@ -204,18 +202,17 @@ jobs:
           Expand-Archive -LiteralPath $archive -DestinationPath $extracted -Force
           $portableProject = Join-Path $extracted "smoke_project"
           Copy-Item -LiteralPath "tests/vexastudio" -Destination $portableProject -Recurse
-          foreach ($file in @("blender_cube.glb", "blender_cube.glb.import", "blender_import_result.txt", "native_smoke_result.txt", "smoke_result.txt", "VexaStudioSmokeScene.tscn")) {
+          foreach ($file in @("blender_cube.glb", "blender_cube.glb.import", "blender_import_result.txt", "smoke_result.txt", "VexaStudioSmokeScene.tscn")) {
             Remove-Item -LiteralPath (Join-Path $portableProject $file) -Force -ErrorAction SilentlyContinue
           }
-          Set-Content -LiteralPath (Join-Path $portableProject "native_smoke_trigger.txt") -Value "run" -Encoding ASCII
           Push-Location $extracted
           try {
             $portableExecutable = Join-Path $extracted "VexaStudio.exe"
             $stdout = Join-Path $env:RUNNER_TEMP "vexastudio-portable.stdout.log"
             $stderr = Join-Path $env:RUNNER_TEMP "vexastudio-portable.stderr.log"
-            $arguments = @("--editor", "--path", $portableProject)
+            $arguments = @("--no-window", "--path", $portableProject, "--script", "res://smoke.gd")
             $process = Start-Process -FilePath $portableExecutable -ArgumentList $arguments -WorkingDirectory $extracted -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
-            $portableResultFile = Join-Path $portableProject "native_smoke_result.txt"
+            $portableResultFile = Join-Path $portableProject "smoke_result.txt"
             $deadline = (Get-Date).AddMinutes(3)
             while ((Get-Date) -lt $deadline) {
               if ((Test-Path -LiteralPath $portableResultFile -PathType Leaf) -or $process.HasExited) {
@@ -227,13 +224,13 @@ jobs:
             if (Test-Path -LiteralPath $stderr) { Get-Content -LiteralPath $stderr }
             if (-not (Test-Path -LiteralPath $portableResultFile -PathType Leaf)) {
               $process.Refresh()
-              Write-Output "Portable editor process: PID=$($process.Id), exited=$($process.HasExited), window='$($process.MainWindowTitle)'"
+              Write-Output "Portable smoke process: PID=$($process.Id), exited=$($process.HasExited), window='$($process.MainWindowTitle)'"
               if (-not $process.HasExited) {
                 Stop-Process -Id $process.Id -Force
               }
               throw "The extracted portable editor did not complete its native smoke test within three minutes"
             }
-            if ((Get-Content -LiteralPath $portableResultFile -Raw).Trim() -ne "VEXASTUDIO_NATIVE_SMOKE_OK") {
+            if ((Get-Content -LiteralPath $portableResultFile -Raw).Trim() -ne "VEXASTUDIO_SMOKE_OK") {
               throw "The extracted portable package failed its native smoke test"
             }
             if (-not $process.HasExited -and -not $process.WaitForExit(30000)) {

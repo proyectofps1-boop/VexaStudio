@@ -116,7 +116,6 @@ void PlayerInterface::_configure_layout() {
 }
 
 void PlayerInterface::_notification(int p_what) {
-	Control::_notification(p_what);
 	if (p_what == NOTIFICATION_READY) {
 		_configure_layout();
 	}

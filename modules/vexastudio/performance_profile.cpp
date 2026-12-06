@@ -41,7 +41,6 @@ PerformanceProfile::Profile PerformanceProfile::get_profile() const {
 }
 
 void PerformanceProfile::_notification(int p_what) {
-	Node::_notification(p_what);
 	if (p_what == NOTIFICATION_ENTER_TREE) {
 		_apply_profile();
 	} else if (p_what == NOTIFICATION_EXIT_TREE && profile_applied) {
